@@ -1,14 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { db } from '@/db/db';
 import { SplashScreen } from '@/components/ui/SplashScreen';
 import { translateAuthError } from '@/services/authService';
+import { usePwaUpdateStore } from '@/stores/usePwaUpdateStore';
 import App from '@/App';
 
 describe('PWA Splash, Auth Pages & Install UX', () => {
   beforeEach(async () => {
     await db.preferences.clear();
+    usePwaUpdateStore.setState({
+      needRefresh: false,
+      dismissed: false,
+      updating: false,
+      checking: false,
+      offlineReady: false
+    });
   });
 
   it('renders branded SplashScreen with accessible status role', () => {
@@ -62,5 +70,32 @@ describe('PWA Splash, Auth Pages & Install UX', () => {
     expect(await screen.findByText(/Akun & Sinkronisasi Cloud/i)).toBeInTheDocument();
     expect(screen.getByText(/Aplikasi Web \(PWA\)/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Masuk$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Periksa Pembaruan/i })).toBeInTheDocument();
+  });
+
+  it('shows floating PWA update notification banner with refresh button and allows dismissing for later', async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/ruang');
+
+    render(<App />);
+    expect(await screen.findByText(/Aplikasi Web \(PWA\)/i)).toBeInTheDocument();
+
+    act(() => {
+      usePwaUpdateStore.getState().setNeedRefresh(true);
+    });
+
+    const banner = await screen.findByRole('status', {
+      name: /Notifikasi pembaruan aplikasi Safa/i
+    });
+    expect(banner).toHaveTextContent(/Pembaruan Safa Tersedia/i);
+    expect(screen.getAllByRole('button', { name: /Muat Ulang & Perbarui/i }).length).toBeGreaterThanOrEqual(1);
+
+    await user.click(screen.getByRole('button', { name: /^Nanti$/i }));
+    expect(
+      screen.queryByRole('status', { name: /Notifikasi pembaruan aplikasi Safa/i })
+    ).not.toBeInTheDocument();
+
+    // Update button remains accessible in Ruang Safa's PWA card
+    expect(screen.getByRole('button', { name: /Muat Ulang & Perbarui/i })).toBeInTheDocument();
   });
 });

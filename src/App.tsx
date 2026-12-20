@@ -4,11 +4,13 @@ import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ErrorState, LoadingSkeleton } from '@/components/ui/StateViews';
 import { SplashScreen } from '@/components/ui/SplashScreen';
+import { PwaUpdateBanner } from '@/components/ui/PwaUpdateBanner';
 import { ensureInitialData } from '@/db/seed';
 import { processDueRecurringRules } from '@/features/keuangan/recurringService';
 import { ModuleGate } from '@/modules/ModuleGate';
 import { initAuthSession } from '@/services/authService';
 import { startAutoSyncController } from '@/services/cloudSyncService';
+import { initPwaUpdateListener } from '@/services/pwaUpdateService';
 import { useUiStore } from '@/stores/useUiStore';
 
 const BerandaPage = lazy(() =>
@@ -67,6 +69,7 @@ export function App() {
     let active = true;
     let unsubscribeAuth: (() => void) | null = null;
     const stopAutoSync = startAutoSyncController();
+    const stopPwaListener = initPwaUpdateListener();
 
     Promise.all([ensureInitialData(), initAuthSession()])
       .then(async ([prefs, unsub]) => {
@@ -94,6 +97,7 @@ export function App() {
     return () => {
       active = false;
       stopAutoSync();
+      stopPwaListener();
       if (unsubscribeAuth) unsubscribeAuth();
     };
   }, [setTheme, setHideBalances, setArabicFontScale, pushToast]);
@@ -235,6 +239,7 @@ export function App() {
           </Route>
         </Routes>
       </BrowserRouter>
+      <PwaUpdateBanner />
     </ErrorBoundary>
   );
 }

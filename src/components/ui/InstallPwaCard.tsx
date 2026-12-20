@@ -1,10 +1,19 @@
 import { useState } from 'react';
-import { CheckCircle, DeviceMobile, DownloadSimple, ShareNetwork, X } from '@phosphor-icons/react';
+import {
+  ArrowsClockwise,
+  CheckCircle,
+  DeviceMobile,
+  DownloadSimple,
+  ShareNetwork,
+  X
+} from '@phosphor-icons/react';
 import { PaperCard } from './Card';
 import { Button } from './Button';
 import { StatusTag } from './StatusTag';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { useUiStore } from '@/stores/useUiStore';
+import { usePwaUpdateStore } from '@/stores/usePwaUpdateStore';
+import { applyPwaUpdate, checkForPwaUpdate } from '@/services/pwaUpdateService';
 
 interface InstallPwaCardProps {
   /** Compact dismissible banner for Beranda vs full permanent card for Pengaturan */
@@ -22,7 +31,23 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
     dismissBanner
   } = usePwaInstall();
   const pushToast = useUiStore((s) => s.pushToast);
+  const needRefresh = usePwaUpdateStore((s) => s.needRefresh);
+  const updating = usePwaUpdateStore((s) => s.updating);
+  const checking = usePwaUpdateStore((s) => s.checking);
   const [showManualSteps, setShowManualSteps] = useState(false);
+
+  const handleCheckUpdate = async () => {
+    const res = await checkForPwaUpdate();
+    if (!res.supported) {
+      pushToast('Pembaruan otomatis aktif saat dibuka melalui HTTPS / aplikasi terpasang.');
+      return;
+    }
+    if (res.updateAvailable) {
+      pushToast('Pembaruan baru ditemukan! Ketuk Muat Ulang & Perbarui.', 'success');
+    } else {
+      pushToast('Safa sudah berada di versi terbaru.', 'success');
+    }
+  };
 
   // In compact Beranda mode, hide if already installed or dismissed
   if (compact && (isInstalled || dismissed)) {
@@ -163,6 +188,53 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
           )}
         </>
       )}
+
+      {/* App Update Check & Refresh Action */}
+      <div className="mt-3.5 border-t border-[var(--border-hairline)] pt-3">
+        {needRefresh ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-input)] border border-[var(--sage)]/40 bg-[var(--sage-soft)] p-3">
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-xs font-semibold text-[var(--sage)]">
+                Pembaruan versi terbaru siap dipasang
+              </p>
+              <p className="m-0 text-xs text-[var(--ink-muted)]">
+                Muat ulang aplikasi untuk mengaktifkan pembaruan terbaru.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              onClick={() => void applyPwaUpdate()}
+              disabled={updating}
+            >
+              <ArrowsClockwise
+                size={16}
+                weight="bold"
+                className={updating ? 'animate-spin' : ''}
+                aria-hidden="true"
+              />
+              <span>{updating ? 'Memuat ulang...' : 'Muat Ulang & Perbarui'}</span>
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-[var(--ink-muted)]">
+              Periksa apakah ada pembaruan fitur atau perbaikan baru
+            </span>
+            <Button
+              variant="secondary"
+              onClick={() => void handleCheckUpdate()}
+              disabled={checking}
+            >
+              <ArrowsClockwise
+                size={16}
+                className={checking ? 'animate-spin' : ''}
+                aria-hidden="true"
+              />
+              <span>{checking ? 'Memeriksa...' : 'Periksa Pembaruan'}</span>
+            </Button>
+          </div>
+        )}
+      </div>
     </PaperCard>
   );
 }
