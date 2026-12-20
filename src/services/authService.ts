@@ -1,6 +1,8 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useSyncStore } from '@/stores/useSyncStore';
 import { db } from '@/db/db';
+import { getSavedLastSyncedAt, syncNow } from './cloudSyncService';
 
 export interface AuthActionResult {
   ok: boolean;
@@ -62,15 +64,29 @@ export async function initAuthSession(): Promise<() => void> {
     const { data } = await supabase.auth.getSession();
     store.setSession(data.session ?? null);
     await syncDisplayNameFromUser(data.session?.user ?? null);
+    if (data.session?.user) {
+      useSyncStore.getState().setLastSyncedAt(getSavedLastSyncedAt(data.session.user.id));
+      if (useSyncStore.getState().autoSyncEnabled) {
+        void syncNow({ silent: true });
+      }
+    }
   } catch {
     store.setSession(null);
   } finally {
     store.setInitialized(true);
   }
 
-  const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+  const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
     useAuthStore.getState().setSession(session);
     void syncDisplayNameFromUser(session?.user ?? null);
+    if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+      useSyncStore.getState().setLastSyncedAt(getSavedLastSyncedAt(session.user.id));
+      if (event === 'SIGNED_IN' && useSyncStore.getState().autoSyncEnabled) {
+        void syncNow({ silent: true });
+      }
+    } else if (!session) {
+      useSyncStore.getState().resetSyncSession();
+    }
   });
 
   return () => {
@@ -98,6 +114,10 @@ export async function signInWithEmail(email: string, password: string): Promise<
 
   useAuthStore.getState().setSession(data.session);
   await syncDisplayNameFromUser(data.user);
+  if (data.user) {
+    useSyncStore.getState().setLastSyncedAt(getSavedLastSyncedAt(data.user.id));
+    void syncNow({ silent: true });
+  }
   return { ok: true };
 }
 
@@ -143,6 +163,9 @@ export async function signUpWithEmail(params: {
 
   if (data.session) {
     useAuthStore.getState().setSession(data.session);
+    if (data.user) {
+      void syncNow({ forceFullPush: true, silent: true });
+    }
     return { ok: true, needsEmailConfirmation: false };
   }
 
@@ -159,5 +182,6 @@ export async function signOutUser(): Promise<AuthActionResult> {
     return { ok: false, error: translateAuthError(error.message) };
   }
   useAuthStore.getState().setSession(null);
+  useSyncStore.getState().resetSyncSession();
   return { ok: true };
 }

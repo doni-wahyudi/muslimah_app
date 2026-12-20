@@ -8,6 +8,7 @@ import { ensureInitialData } from '@/db/seed';
 import { processDueRecurringRules } from '@/features/keuangan/recurringService';
 import { ModuleGate } from '@/modules/ModuleGate';
 import { initAuthSession } from '@/services/authService';
+import { startAutoSyncController } from '@/services/cloudSyncService';
 import { useUiStore } from '@/stores/useUiStore';
 
 const BerandaPage = lazy(() =>
@@ -65,6 +66,7 @@ export function App() {
   useEffect(() => {
     let active = true;
     let unsubscribeAuth: (() => void) | null = null;
+    const stopAutoSync = startAutoSyncController();
 
     Promise.all([ensureInitialData(), initAuthSession()])
       .then(async ([prefs, unsub]) => {
@@ -91,6 +93,7 @@ export function App() {
       });
     return () => {
       active = false;
+      stopAutoSync();
       if (unsubscribeAuth) unsubscribeAuth();
     };
   }, [setTheme, setHideBalances, setArabicFontScale, pushToast]);

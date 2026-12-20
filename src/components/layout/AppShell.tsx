@@ -1,5 +1,15 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CaretDown, Moon, Plus, Sun, UserCircle } from '@phosphor-icons/react';
+import {
+  ArrowLeft,
+  ArrowsClockwise,
+  CaretDown,
+  CloudCheck,
+  CloudSlash,
+  Moon,
+  Plus,
+  Sun,
+  UserCircle
+} from '@phosphor-icons/react';
 import { SideNav } from './SideNav';
 import { BottomNav } from './BottomNav';
 import { FloatingFocusBar } from './FloatingFocusBar';
@@ -9,6 +19,7 @@ import { ModuleSwitcherSheet } from './ModuleSwitcherSheet';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { useUiStore } from '@/stores/useUiStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useSyncStore } from '@/stores/useSyncStore';
 import { db } from '@/db/db';
 import { getModuleByPathname } from '@/modules/registry';
 import { MODULE_TONE_STYLES } from '@/modules/moduleTones';
@@ -21,6 +32,7 @@ export function AppShell() {
   const openModuleSwitcher = useUiStore((s) => s.openModuleSwitcher);
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
   const authUser = useAuthStore((s) => s.user);
+  const syncStatus = useSyncStore((s) => s.status);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -103,16 +115,29 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => navigate(authUser ? '/ruang' : '/masuk')}
-                aria-label={authUser ? 'Lihat akun Safa' : 'Masuk atau daftar akun Safa'}
+                aria-label={authUser ? 'Lihat status sinkronisasi akun Safa' : 'Masuk atau daftar akun Safa'}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
               >
-                <UserCircle
-                  size={19}
-                  weight={authUser ? 'duotone' : 'regular'}
-                  className={authUser ? 'text-[var(--sage)]' : ''}
-                  aria-hidden="true"
-                />
-                <span>{authUser ? 'Akun' : 'Masuk'}</span>
+                {authUser ? (
+                  syncStatus === 'syncing' ? (
+                    <ArrowsClockwise size={18} className="animate-spin text-[var(--accent)]" aria-hidden="true" />
+                  ) : syncStatus === 'offline' ? (
+                    <CloudSlash size={18} className="text-[var(--warning)]" aria-hidden="true" />
+                  ) : (
+                    <CloudCheck size={18} weight="duotone" className="text-[var(--sage)]" aria-hidden="true" />
+                  )
+                ) : (
+                  <UserCircle size={19} aria-hidden="true" />
+                )}
+                <span>
+                  {authUser
+                    ? syncStatus === 'syncing'
+                      ? 'Sinkron...'
+                      : syncStatus === 'offline'
+                        ? 'Offline'
+                        : 'Cloud'
+                    : 'Masuk'}
+                </span>
               </button>
             )}
             {currentModule && (

@@ -1,7 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Crosshair, Moon, Sun, Palette, SignIn, SignOut, UserCircle } from '@phosphor-icons/react';
+import {
+  ArrowsClockwise,
+  CloudArrowUp,
+  CloudCheck,
+  CloudSlash,
+  Crosshair,
+  Moon,
+  Sun,
+  Palette,
+  SignIn,
+  SignOut,
+  UserCircle
+} from '@phosphor-icons/react';
 import {
   HaidCrescentLeafIcon,
   JournalQuillIcon,
@@ -19,7 +31,9 @@ import { LoadingSkeleton } from '@/components/ui/StateViews';
 import { InstallPwaCard } from '@/components/ui/InstallPwaCard';
 import { useUiStore } from '@/stores/useUiStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useSyncStore } from '@/stores/useSyncStore';
 import { signOutUser } from '@/services/authService';
+import { countPendingLocalChanges, syncNow } from '@/services/cloudSyncService';
 import { INDONESIA_CITIES } from '@/utils/prayer';
 import { formatDateShortIndo, inclusiveDaysBetween } from '@/utils/date';
 import { getActiveHaidCycle, toggleHaidMode } from '@/features/rencana/haidService';
@@ -32,7 +46,19 @@ export function RuangPage() {
   const pushToast = useUiStore((s) => s.pushToast);
   const authUser = useAuthStore((s) => s.user);
   const isSupabaseConfigured = useAuthStore((s) => s.isConfigured);
+  const syncStatus = useSyncStore((s) => s.status);
+  const lastSyncedAt = useSyncStore((s) => s.lastSyncedAt);
+  const pendingCount = useSyncStore((s) => s.pendingCount);
+  const lastSummary = useSyncStore((s) => s.lastSummary);
+  const lastSyncError = useSyncStore((s) => s.lastError);
+  const autoSyncEnabled = useSyncStore((s) => s.autoSyncEnabled);
+  const setAutoSyncEnabled = useSyncStore((s) => s.setAutoSyncEnabled);
+  const setPendingCount = useSyncStore((s) => s.setPendingCount);
   const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    void countPendingLocalChanges().then(setPendingCount);
+  }, [setPendingCount]);
 
   const prefs = useLiveQuery(() => db.preferences.get('profile'));
   const haidCycles = useLiveQuery(() =>
@@ -138,12 +164,50 @@ export function RuangPage() {
     }
   };
 
+  const formatLastSync = (ts: number | null): string => {
+    if (!ts) return 'Belum pernah disinkronkan';
+    try {
+      return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(new Date(ts));
+    } catch {
+      return new Date(ts).toLocaleString('id-ID');
+    }
+  };
+
+  const syncTagTone: 'safe' | 'warn' | 'over' | 'soon' = !authUser
+    ? 'soon'
+    : syncStatus === 'error'
+      ? 'over'
+      : syncStatus === 'offline'
+        ? 'warn'
+        : syncStatus === 'syncing'
+          ? 'soon'
+          : 'safe';
+
+  const syncTagLabel = !authUser
+    ? 'Lokal'
+    : syncStatus === 'syncing'
+      ? 'Menyinkronkan...'
+      : syncStatus === 'offline'
+        ? 'Offline'
+        : syncStatus === 'error'
+          ? 'Gagal Sinkron'
+          : 'Tersinkron';
+
+  const handleManualSync = async (forceFullPush = false) => {
+    await syncNow({ forceFullPush, silent: false });
+  };
+
   return (
     <div className="safa-page-enter space-y-6">
       <div>
         <h1 className="safa-h1">Ruang Safa</h1>
         <p className="mb-0 mt-1 text-[0.84rem] text-[var(--ink-muted)]">
-          Akun cloud, pemasangan PWA, pengaturan pribadi, dan riwayat Mode Haid
+          Akun cloud, sinkronisasi lintas perangkat, pemasangan PWA, dan pengaturan pribadi
         </p>
       </div>
 
@@ -153,46 +217,140 @@ export function RuangPage() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--accent-soft)] text-[var(--accent)]">
-                <UserCircle size={24} weight="duotone" aria-hidden="true" />
+                {authUser ? (
+                  syncStatus === 'offline' ? (
+                    <CloudSlash size={22} weight="duotone" aria-hidden="true" />
+                  ) : (
+                    <CloudCheck size={22} weight="duotone" aria-hidden="true" />
+                  )
+                ) : (
+                  <UserCircle size={24} weight="duotone" aria-hidden="true" />
+                )}
               </span>
               <div>
                 <h2 className="font-display m-0 text-[1.08rem] font-semibold">
-                  Akun &amp; Cadangan Cloud
+                  Akun &amp; Sinkronisasi Cloud
                 </h2>
                 <span className="text-xs text-[var(--ink-muted)]">
                   {authUser ? authUser.email : 'Mode Perangkat Lokal (Offline-First)'}
                 </span>
               </div>
             </div>
-            <StatusTag tone={authUser ? 'safe' : 'soon'}>
-              {authUser ? 'Tersambung' : 'Lokal'}
-            </StatusTag>
+            <StatusTag tone={syncTagTone}>{syncTagLabel}</StatusTag>
           </div>
 
           {authUser ? (
             <div className="space-y-3">
-              <p className="m-0 text-sm text-[var(--ink-muted)]">
-                Akun Anda terhubung dengan Supabase sebagai{' '}
-                <strong className="text-[var(--ink-primary)]">{authUser.email}</strong>. Data tetap
-                tersimpan cepat di perangkat dan siap disinkronkan.
-              </p>
-              <Button variant="secondary" onClick={() => void handleSignOut()} disabled={signingOut}>
-                <SignOut size={17} aria-hidden="true" />
-                <span>{signingOut ? 'Keluar...' : 'Keluar dari Akun'}</span>
-              </Button>
+              <div className="rounded-[var(--r-input)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs leading-relaxed">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-[var(--ink-muted)]">Terakhir sinkron</span>
+                  <strong className="tabular text-[var(--ink-primary)]">
+                    {formatLastSync(lastSyncedAt)}
+                  </strong>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-[var(--ink-muted)]">Menunggu diunggah</span>
+                  <strong className="tabular text-[var(--ink-primary)]">
+                    {pendingCount} catatan lokal
+                  </strong>
+                </div>
+                {lastSummary && (
+                  <p className="mb-0 mt-1.5 border-t border-[var(--border-hairline)] pt-1.5 text-[var(--ink-muted)]">
+                    Ringkasan terakhir: {lastSummary.pushed} catatan diunggah, {lastSummary.pulled}{' '}
+                    diperbarui dari cloud.
+                  </p>
+                )}
+              </div>
+
+              {lastSyncError && (
+                <div
+                  role="alert"
+                  className="rounded-[var(--r-input)] border border-[var(--danger)] bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
+                >
+                  {lastSyncError}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-input)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
+                <div>
+                  <span className="block text-xs font-semibold text-[var(--ink-primary)]">
+                    Sinkronisasi Otomatis
+                  </span>
+                  <span className="block text-[0.72rem] text-[var(--ink-muted)]">
+                    Sinkron otomatis saat kembali online atau membuka aplikasi
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoSyncEnabled}
+                  aria-label="Aktifkan atau matikan sinkronisasi otomatis"
+                  onClick={() => setAutoSyncEnabled(!autoSyncEnabled)}
+                  className={[
+                    'min-h-[38px] rounded-[var(--r-tag)] border px-3 text-xs font-semibold transition-colors',
+                    autoSyncEnabled
+                      ? 'border-[var(--sage)] bg-[var(--sage-soft)] text-[var(--sage)]'
+                      : 'border-[var(--border-soft)] bg-[var(--bg-canvas)] text-[var(--ink-muted)]'
+                  ].join(' ')}
+                >
+                  {autoSyncEnabled ? 'Aktif' : 'Nonaktif'}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="primary"
+                  onClick={() => void handleManualSync(false)}
+                  disabled={syncStatus === 'syncing'}
+                >
+                  <ArrowsClockwise
+                    size={17}
+                    weight="bold"
+                    className={syncStatus === 'syncing' ? 'animate-spin' : ''}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {syncStatus === 'syncing' ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}
+                  </span>
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  onClick={() => void handleManualSync(true)}
+                  disabled={syncStatus === 'syncing'}
+                >
+                  <CloudArrowUp size={17} aria-hidden="true" />
+                  <span>Cadangkan Penuh</span>
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  onClick={() => void handleSignOut()}
+                  disabled={signingOut}
+                >
+                  <SignOut size={17} aria-hidden="true" />
+                  <span>{signingOut ? 'Keluar...' : 'Keluar'}</span>
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="space-y-3">
               <p className="m-0 text-sm text-[var(--ink-muted)]">
-                Masuk atau buat akun Safa untuk mencadangkan catatan ibadah, keuangan, dan daftar
-                modul yang Anda buka lintas perangkat.
+                Masuk atau buat akun Safa untuk menyinkronkan catatan ibadah, keuangan, dapur, usaha,
+                dan modul Anda secara otomatis lintas perangkat.
               </p>
+              {pendingCount > 0 && (
+                <p className="tabular m-0 rounded-[var(--r-input)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-muted)]">
+                  Tersimpan lokal di perangkat: <strong className="text-[var(--ink-primary)]">{pendingCount} catatan</strong>{' '}
+                  siap dicadangkan otomatis begitu Anda masuk.
+                </p>
+              )}
               {!isSupabaseConfigured && (
                 <p className="m-0 rounded-[var(--r-input)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-muted)]">
                   Catatan pengembang: Tambahkan secret{' '}
                   <code className="font-mono">VITE_SUPABASE_URL</code> dan{' '}
-                  <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> di GitHub agar autentikasi
-                  cloud aktif.
+                  <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> di GitHub agar
+                  sinkronisasi cloud aktif.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
