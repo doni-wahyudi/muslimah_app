@@ -1,0 +1,76 @@
+/* =========================================================
+   SAFA DESIGN TOKENS (WCAG AA Verified)
+   Dial: ENERGY 2 / RHYTHM 2 / MOTION 1
+   ========================================================= */
+
+:root,
+[data-theme="light"] {
+  --bg-canvas: #F7F3EC;
+  --bg-surface: #FFFDF9;
+  --bg-subtle: #EFE8DC;
+  --bg-arch: #F2EBE0;
+
+  --ink-primary: #2A241E;
+  --ink-muted: #5E5449;
+
+  --accent: #B04A2F;
+  --accent-hover: #963B23;
+  --accent-ink: #FFFDF9;
+  --accent-soft: #F8E8E2;
+
+  --sage: #3F634F;
+  --sage-ink: #FFFDF9;
+  --sage-soft: #E6EFE9;
+
+  --warning: #8F5B12;
+  --warning-soft: #F7EDD8;
+
+  --danger: #A63228;
+  --danger-soft: #F9E4E1;
+
+  --border-control: #8A7E70;
+  --border-hairline: #E4DDD0;
+
+  --shadow-float: 0 8px 24px rgba(42, 36, 30, 0.12);
+  --shadow-bar: 0 -2px 14px rgba(42, 36, 30, 0.06);
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  --r-tag: 6px;
+  --r-input: 10px;
+  --r-btn: 12px;
+  --r-card: 16px;
+  --r-sheet: 22px;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #181512;
+  --bg-surface: #221E1A;
+  --bg-subtle: #2C2722;
+  --bg-arch: #27221D;
+
+  --ink-primary: #F2ECE3;
+  --ink-muted: #B8ADA0;
+
+  --accent: #E27D60;
+  --accent-hover: #EB9176;
+  --accent-ink: #181512;
+  --accent-soft: #3A241E;
+
+  --sage: #8BB89E;
+  --sage-ink: #181512;
+  --sage-soft: #202E26;
+
+  --warning: #E3B05B;
+  --warning-soft: #332919;
+
+  --danger: #F08076;
+  --danger-soft: #3A201E;
+
+  --border-control: #7D7267;
+  --border-hairline: #332D27;
+
+  --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-bar: 0 -2px 16px rgba(0, 0, 0, 0.35);
+}

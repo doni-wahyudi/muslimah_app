@@ -1,0 +1,545 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Plus, ArrowRight, Timer } from '@phosphor-icons/react';
+import { HaidCrescentLeafIcon, MihrabArchIcon } from '@/components/icons/SafaIcons';
+import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
+import { EditorialIllustration } from '@/components/ui/EditorialIllustration';
+import { db } from '@/db/db';
+import { DEFAULT_PREFERENCES } from '@/db/seed';
+import { ROUTINE_ZONES } from '@/db/types';
+import { MihrabCard, PaperCard } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { StatusTag } from '@/components/ui/StatusTag';
+import { EmptyState, LoadingSkeleton } from '@/components/ui/StateViews';
+import { useUiStore } from '@/stores/useUiStore';
+import { assetUrl } from '@/utils/asset';
+import { calculateDailyPrayers } from '@/utils/prayer';
+import { formatDateIndo, formatDateShortIndo, formatHijriIndo, toDateKey } from '@/utils/date';
+import { formatRupiah } from '@/utils/currency';
+import { getActiveHaidCycle, toggleHaidMode } from '@/features/rencana/haidService';
+import {
+  calculateCategoryBudgets,
+  calculateWalletBalance,
+  getSalaryCycle,
+  getUpcomingBills
+} from '@/features/keuangan/financeMath';
+import { getUrgentPantryItems } from '@/features/dapur/pantryUtils';
+import { getQadhaSummary } from '@/features/dapur/qadhaUtils';
+import { ModuleLauncherGrid } from './ModuleLauncherGrid';
+
+export function BerandaPage() {
+  const navigate = useNavigate();
+  const openQuickAdd = useUiStore((s) => s.openQuickAdd);
+  const pushToast = useUiStore((s) => s.pushToast);
+
+  const [now, setNow] = useState(() => new Date());
+  const todayKey = toDateKey(now);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const prefs = useLiveQuery(() => db.preferences.get('profile'));
+  const routines = useLiveQuery(() =>
+    db.dailyRoutines.filter((r) => r.deletedAt === null && r.isActive).toArray()
+  );
+  const todayLogs = useLiveQuery(
+    () =>
+      db.routineLogs
+        .where('dateKey')
+        .equals(todayKey)
+        .filter((l) => l.deletedAt === null)
+        .toArray(),
+    [todayKey]
+  );
+  const todayTasks = useLiveQuery(
+    () =>
+      db.tasks
+        .where('dateKey')
+        .equals(todayKey)
+        .filter((t) => t.deletedAt === null)
+        .toArray(),
+    [todayKey]
+  );
+  const haidCycles = useLiveQuery(() =>
+    db.haidCycles.filter((c) => c.deletedAt === null).toArray()
+  );
+  const todayFocus = useLiveQuery(
+    () =>
+      db.focusSessions
+        .where('dateKey')
+        .equals(todayKey)
+        .filter((f) => f.deletedAt === null && f.mode === 'focus')
+        .toArray(),
+    [todayKey]
+  );
+
+  // Phase 2 live finance hooks
+  const wallets = useLiveQuery(() => db.wallets.filter((w) => w.deletedAt === null).toArray());
+  const categories = useLiveQuery(() =>
+    db.categories.filter((c) => c.deletedAt === null).toArray()
+  );
+  const transactions = useLiveQuery(() =>
+    db.transactions.filter((t) => t.deletedAt === null).toArray()
+  );
+  const transfers = useLiveQuery(() =>
+    db.walletTransfers.filter((t) => t.deletedAt === null).toArray()
+  );
+  const bills = useLiveQuery(() =>
+    db.billReminders.filter((b) => b.deletedAt === null && b.isActive).toArray()
+  );
+  const pantryItems = useLiveQuery(() =>
+    db.pantryItems.filter((p) => p.deletedAt === null).toArray()
+  );
+  const qadhaEntries = useLiveQuery(() =>
+    db.qadhaFasts.filter((q) => q.deletedAt === null).toArray()
+  );
+
+  const activePrefs = prefs ?? DEFAULT_PREFERENCES;
+  const prayerSchedule = useMemo(
+    () => calculateDailyPrayers(activePrefs.lat, activePrefs.lng, now),
+    [activePrefs.lat, activePrefs.lng, now]
+  );
+
+  const isLoading =
+    routines === undefined ||
+    todayLogs === undefined ||
+    todayTasks === undefined ||
+    haidCycles === undefined ||
+    wallets === undefined ||
+    categories === undefined ||
+    transactions === undefined ||
+    transfers === undefined ||
+    bills === undefined;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <LoadingSkeleton label="Memuat jadwal sholat dan catatan hari ini dari perangkat..." />
+        <LoadingSkeleton label="Menyiapkan prioritas harian dan ringkasan anggaran..." />
+      </div>
+    );
+  }
+
+  const activeHaid = getActiveHaidCycle(haidCycles);
+  const haidActive = Boolean(activeHaid);
+
+  const completedRoutineIds = new Set(
+    todayLogs.filter((l) => l.completed).map((l) => l.routineId)
+  );
+  const routineDoneCount = routines.filter((r) => completedRoutineIds.has(r.id)).length;
+  const routinePct =
+    routines.length > 0 ? Math.round((routineDoneCount / routines.length) * 100) : 0;
+
+  const prioritizedTasks = [...todayTasks]
+    .sort((a, b) => Number(b.isPriority) - Number(a.isPriority) || a.createdAt - b.createdAt)
+    .slice(0, 3);
+  const priorityDoneCount = prioritizedTasks.filter((t) => t.completed).length;
+
+  const focusMinutesToday = (todayFocus ?? []).reduce((sum, s) => sum + s.durationMinutes, 0);
+  const zoneLabelMap = Object.fromEntries(ROUTINE_ZONES.map((z) => [z.id, z.label]));
+
+  // Live Finance Summary
+  const activeCycle = getSalaryCycle(todayKey, activePrefs.salaryDay);
+  const cycleTx = transactions.filter(
+    (t) => t.dateKey >= activeCycle.startKey && t.dateKey <= activeCycle.endKey
+  );
+  const totalBalance = wallets.reduce(
+    (sum, w) => sum + calculateWalletBalance(w, transactions, transfers),
+    0
+  );
+  const cycleOutflow = cycleTx
+    .filter((t) => t.type !== 'income')
+    .reduce((sum, t) => sum + t.amount, 0);
+  const budgets = calculateCategoryBudgets(categories, cycleTx);
+  const totalBudgetLimit = budgets.reduce((sum, b) => sum + b.limit, 0);
+  const totalBudgetSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
+  const budgetPct =
+    totalBudgetLimit > 0 ? Math.round((totalBudgetSpent / totalBudgetLimit) * 100) : 0;
+  const budgetTone: 'safe' | 'warn' | 'over' =
+    budgetPct > 100 ? 'over' : budgetPct >= 80 ? 'warn' : 'safe';
+  const budgetStatusLabel =
+    budgetTone === 'over'
+      ? 'Melebihi batas'
+      : budgetTone === 'warn'
+        ? 'Mendekati batas'
+        : 'Aman';
+
+  const soonBills = getUpcomingBills(bills, todayKey)
+    .filter((b) => !b.isPaidThisMonth && b.daysUntilDue <= 7)
+    .slice(0, 3);
+  const urgentPantry = getUrgentPantryItems(pantryItems ?? [], todayKey).slice(0, 3);
+  const qadhaSummary = getQadhaSummary(qadhaEntries ?? [], haidCycles);
+
+  const handleToggleHaid = async () => {
+    const res = await toggleHaidMode({ todayKey });
+    if (res.active) {
+      pushToast('Mode Haid aktif. Rutinitas sholat dan puasa dijeda dengan tenang.', 'success');
+    } else {
+      pushToast(
+        `Mode Haid selesai (${res.durationDays ?? 1} hari tercatat di riwayat).`,
+        'success'
+      );
+    }
+  };
+
+  const handleToggleTask = async (taskId: string, nextCompleted: boolean) => {
+    await db.tasks.update(taskId, {
+      completed: nextCompleted,
+      updatedAt: Date.now(),
+      syncStatus: 'pending'
+    });
+  };
+
+  const hijriStr = formatHijriIndo(now);
+
+  return (
+    <div className="safa-page-enter">
+      {/* Header Greeting & Mode Haid Switch */}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="safa-h1">Assalamu&apos;alaikum, {activePrefs.displayName}</h1>
+          <p className="mb-0 mt-1 text-[0.84rem] text-[var(--ink-muted)]">
+            {formatDateIndo(now)}
+            {hijriStr ? ` \u00B7 ${hijriStr}` : ''}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleToggleHaid}
+          aria-pressed={haidActive}
+          className={[
+            'inline-flex min-h-[44px] items-center gap-2 rounded-[var(--r-btn)] border px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors',
+            haidActive
+              ? 'border-[var(--sage)] bg-[var(--sage-soft)] text-[var(--sage)]'
+              : 'border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]'
+          ].join(' ')}
+        >
+          <HaidCrescentLeafIcon size={18} />
+          <span>{haidActive ? 'Mode Haid: Aktif' : 'Mode Haid: Nonaktif'}</span>
+        </button>
+      </div>
+
+      {/* Identity Motif: Mihrab Arch Prayer Card + Morning Journal Illustration */}
+      <MihrabCard className="mb-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.4fr)_190px] md:items-center">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--r-btn)] border border-[var(--border-hairline)] bg-[var(--bg-arch)] px-3.5 py-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[var(--ink-muted)]">
+                  <MihrabArchIcon size={16} className="text-[var(--accent)]" />
+                  <span>Waktu sholat berikutnya ({activePrefs.cityName}, Kemenag)</span>
+                </span>
+                <div className="mt-0.5 flex items-baseline gap-2.5">
+                  <span className="font-display tabular text-[1.45rem] font-semibold">
+                    {prayerSchedule.nextPrayer.label} {prayerSchedule.nextPrayer.formatted}
+                  </span>
+                  {prayerSchedule.nextPrayer.isTomorrow && (
+                    <span className="text-xs font-medium text-[var(--ink-muted)]">(Esok)</span>
+                  )}
+                </div>
+              </div>
+              <StatusTag tone="safe">{prayerSchedule.nextPrayer.countdownText}</StatusTag>
+            </div>
+
+            <div
+              aria-label="Jadwal 5 waktu sholat hari ini"
+              className="mt-3 grid grid-cols-5 gap-1.5"
+            >
+              {prayerSchedule.slots.map((slot) => (
+                <div
+                  key={slot.id}
+                  className={[
+                    'rounded-[var(--r-input)] border px-1 py-2 text-center',
+                    slot.isNext
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                      : 'border-transparent bg-[var(--bg-canvas)]'
+                  ].join(' ')}
+                >
+                  <span
+                    className={[
+                      'block text-xs',
+                      slot.isNext
+                        ? 'font-bold text-[var(--accent)]'
+                        : 'font-medium text-[var(--ink-muted)]'
+                    ].join(' ')}
+                  >
+                    {slot.label}
+                  </span>
+                  <span className="tabular mt-0.5 block text-[0.84rem] font-semibold">
+                    {slot.formatted}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <EditorialIllustration
+            src={assetUrl('illustrations/beranda-morning.webp')}
+            alt="Ilustrasi anime Muslimah Safa menulis di buku harian sambil ditemani teh hangat"
+            width={599}
+            height={799}
+            priority
+            ambientMotion
+            className="mx-auto w-full max-w-[168px] md:max-w-[185px]"
+          />
+        </div>
+
+        {haidActive && (
+          <div
+            role="status"
+            className="mt-3 rounded-[var(--r-btn)] border border-[var(--sage)] bg-[var(--sage-soft)] px-3.5 py-3 text-sm text-[var(--ink-primary)]"
+          >
+            <strong className="text-[var(--sage)]">Mode Haid aktif.</strong> Rutinitas sholat dan
+            puasa hari ini dijeda tanpa memutus capaian pekanan. Amalan pengganti berupa dzikir dan
+            menyimak kajian tersedia di halaman Rencana.
+          </div>
+        )}
+      </MihrabCard>
+
+      {/* Super App Home Screen Icon Launcher Grid */}
+      <ModuleLauncherGrid />
+
+      {/* Main asymmetric workspace on desktop */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
+        {/* Left: Today's Priorities */}
+        <PaperCard>
+          <div className="mb-3.5 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display m-0 text-[1.08rem] font-semibold">Prioritas Hari Ini</h2>
+              <span className="text-[0.8125rem] text-[var(--ink-muted)]">
+                {prioritizedTasks.length > 0
+                  ? `${priorityDoneCount} dari ${prioritizedTasks.length} selesai`
+                  : 'Maksimal 3 fokus utama agar hari terasa lapang'}
+              </span>
+            </div>
+            <Button variant="ghost" onClick={() => navigate('/rencana?tab=mingguan')}>
+              Buka Pekan Ini
+            </Button>
+          </div>
+
+          {prioritizedTasks.length === 0 ? (
+            <EmptyState
+              title="Belum ada tugas prioritas hari ini"
+              description="Tuliskan 1 sampai 3 hal terpenting yang ingin Anda selesaikan hari ini agar langkah terasa tenang."
+              actionLabel="Tambah Tugas Hari Ini"
+              onAction={() => openQuickAdd('tugas')}
+            />
+          ) : (
+            <>
+              <ul className="ruled-list">
+                {prioritizedTasks.map((task) => (
+                  <li key={task.id} className="ruled-item py-2">
+                    <label
+                      htmlFor={`beranda-task-${task.id}`}
+                      className="flex min-h-[44px] items-start gap-3 py-1"
+                    >
+                      <AnimatedCheck
+                        id={`beranda-task-${task.id}`}
+                        checked={task.completed}
+                        onChange={(next) => void handleToggleTask(task.id, next)}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={[
+                            'block break-words font-medium',
+                            task.completed ? 'text-[var(--ink-muted)] line-through' : ''
+                          ].join(' ')}
+                        >
+                          {task.title}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
+                          {zoneLabelMap[task.zone] ?? task.zone}
+                          {task.isPriority ? ' \u00B7 Prioritas utama' : ''}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 pt-2">
+                <Button variant="secondary" onClick={() => openQuickAdd('tugas')}>
+                  <Plus size={18} aria-hidden="true" />
+                  <span>Tambah tugas lain</span>
+                </Button>
+              </div>
+            </>
+          )}
+        </PaperCard>
+
+        {/* Right: Live Finance Pulse + Routines + Upcoming Bills */}
+        <div className="flex flex-col gap-4">
+          <PaperCard>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display m-0 text-[1.08rem] font-semibold">Denyut Keuangan</h2>
+                <span className="text-xs text-[var(--ink-muted)]">{activeCycle.label}</span>
+              </div>
+              <Button variant="ghost" onClick={() => navigate('/keuangan')}>
+                Buka Keuangan
+              </Button>
+            </div>
+
+            <span className="block text-xs text-[var(--ink-muted)]">
+              Total saldo seluruh dompet
+            </span>
+            <p className="safa-figure mb-2 mt-0.5">{formatRupiah(totalBalance)}</p>
+
+            {totalBudgetLimit > 0 ? (
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="tabular text-xs text-[var(--ink-muted)]">
+                    Anggaran terpakai {budgetPct}% ({formatRupiah(totalBudgetSpent)} /{' '}
+                    {formatRupiah(totalBudgetLimit)})
+                  </span>
+                  <StatusTag tone={budgetTone}>{budgetStatusLabel}</StatusTag>
+                </div>
+                <div
+                  className="mt-1.5 h-2 w-full overflow-hidden rounded bg-[var(--bg-subtle)]"
+                  aria-hidden="true"
+                >
+                  <div
+                    className={[
+                      'h-full rounded transition-all duration-200',
+                      budgetTone === 'over'
+                        ? 'bg-[var(--danger)]'
+                        : budgetTone === 'warn'
+                          ? 'bg-[var(--warning)]'
+                          : 'bg-[var(--sage)]'
+                    ].join(' ')}
+                    style={{ width: `${Math.min(100, budgetPct)}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="tabular mb-3 mt-0 text-xs text-[var(--ink-muted)]">
+                Pengeluaran siklus ini: <strong>{formatRupiah(cycleOutflow)}</strong>. Atur batas
+                pos anggaran di halaman Keuangan untuk memantau persentase pemakaian.
+              </p>
+            )}
+
+            <div className="mt-3 pt-2">
+              <Button
+                variant="secondary"
+                onClick={() => openQuickAdd('transaksi', 'expense')}
+              >
+                <Plus size={16} aria-hidden="true" />
+                <span>Catat Pengeluaran</span>
+              </Button>
+            </div>
+          </PaperCard>
+
+          <PaperCard>
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display m-0 text-[1.08rem] font-semibold">
+                  Rutinitas Ibadah &amp; Harian
+                </h2>
+                <span className="text-[0.8125rem] text-[var(--ink-muted)]">
+                  Tersusun mengikuti 5 waktu sholat
+                </span>
+              </div>
+              <StatusTag tone="safe">{routinePct}%</StatusTag>
+            </div>
+
+            <p className="tabular mb-2 mt-1 text-sm text-[var(--ink-primary)]">
+              <strong>{routineDoneCount}</strong> dari <strong>{routines.length}</strong> rutinitas
+              hari ini selesai.
+            </p>
+            <div
+              className="h-2 w-full overflow-hidden rounded bg-[var(--bg-subtle)]"
+              aria-hidden="true"
+            >
+              <div
+                className="h-full rounded bg-[var(--sage)] transition-all duration-200"
+                style={{ width: `${routinePct}%` }}
+              />
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-muted)]">
+                <Timer size={16} aria-hidden="true" />
+                Fokus hari ini:{' '}
+                <strong className="tabular text-[var(--ink-primary)]">
+                  {focusMinutesToday} menit
+                </strong>
+              </span>
+              <Button variant="ghost" onClick={() => navigate('/rencana')}>
+                <span>Lanjutkan Rutinitas</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Button>
+            </div>
+          </PaperCard>
+
+          {(soonBills.length > 0 || urgentPantry.length > 0 || qadhaSummary.remaining > 0) && (
+            <PaperCard>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="font-display m-0 text-[1.08rem] font-semibold">Pengingat Dekat</h2>
+                <span className="text-xs text-[var(--ink-muted)]">Keuangan, Dapur &amp; Ibadah</span>
+              </div>
+              <ul className="ruled-list">
+                {soonBills.map((item) => (
+                  <li
+                    key={item.bill.id}
+                    className="ruled-item flex items-center justify-between gap-2 py-2"
+                  >
+                    <div>
+                      <span className="block text-sm font-medium">{item.bill.name}</span>
+                      <span className="tabular text-xs text-[var(--ink-muted)]">
+                        {formatRupiah(item.bill.amount)} &middot;{' '}
+                        {formatDateShortIndo(item.dueDateKey)}
+                      </span>
+                    </div>
+                    <StatusTag tone={item.isOverdue ? 'over' : 'warn'}>
+                      {item.isOverdue ? 'Lewat tempo' : `${item.daysUntilDue} hr lagi`}
+                    </StatusTag>
+                  </li>
+                ))}
+                {urgentPantry.map(({ item, freshness }) => (
+                  <li
+                    key={item.id}
+                    className="ruled-item flex items-center justify-between gap-2 py-2"
+                  >
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/dapur')}
+                        className="border-0 bg-transparent p-0 text-left text-sm font-medium underline underline-offset-2"
+                      >
+                        {item.name} ({item.storageLocation})
+                      </button>
+                      <span className="block text-xs text-[var(--ink-muted)]">
+                        Stok dapur perlu segera diolah
+                      </span>
+                    </div>
+                    <StatusTag tone={freshness.tone}>{freshness.label}</StatusTag>
+                  </li>
+                ))}
+                {qadhaSummary.remaining > 0 && (
+                  <li className="ruled-item flex items-center justify-between gap-2 py-2">
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/tantangan?tab=qadha')}
+                        className="border-0 bg-transparent p-0 text-left text-sm font-medium underline underline-offset-2"
+                      >
+                        Tanggungan Qadha Puasa
+                      </button>
+                      <span className="block text-xs text-[var(--ink-muted)]">
+                        Selesai {qadhaSummary.totalCompleted} dari {qadhaSummary.totalOwed} hari
+                      </span>
+                    </div>
+                    <StatusTag tone="warn">Sisa {qadhaSummary.remaining} hr</StatusTag>
+                  </li>
+                )}
+              </ul>
+            </PaperCard>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

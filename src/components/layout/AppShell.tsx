@@ -1,0 +1,143 @@
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, CaretDown, Moon, Plus, Sun } from '@phosphor-icons/react';
+import { SideNav } from './SideNav';
+import { BottomNav } from './BottomNav';
+import { FloatingFocusBar } from './FloatingFocusBar';
+import { QuickAddSheet } from './QuickAddSheet';
+import { BrandKitModal } from './BrandKitModal';
+import { ModuleSwitcherSheet } from './ModuleSwitcherSheet';
+import { ToastHost } from '@/components/ui/ToastHost';
+import { useUiStore } from '@/stores/useUiStore';
+import { db } from '@/db/db';
+import { getModuleByPathname } from '@/modules/registry';
+import { ModuleIcon } from '@/modules/ModuleIcon';
+import { assetUrl } from '@/utils/asset';
+
+export function AppShell() {
+  const theme = useUiStore((s) => s.theme);
+  const setTheme = useUiStore((s) => s.setTheme);
+  const openModuleSwitcher = useUiStore((s) => s.openModuleSwitcher);
+  const openQuickAdd = useUiStore((s) => s.openQuickAdd);
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const currentModule = getModuleByPathname(location.pathname);
+
+  const handleToggleTheme = async () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    await db.preferences.update('profile', { theme: next, updatedAt: Date.now() });
+  };
+
+  return (
+    <div className="flex min-h-[100dvh]">
+      <a href="#main-content" className="skip-link">
+        Langsung ke konten utama
+      </a>
+
+      <SideNav />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Compact mobile header: Home logo on Beranda, Return-Home + Module Switcher inside any module */}
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 sm:hidden">
+          {currentModule ? (
+            <div className="flex min-w-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                aria-label="Kembali ke Beranda Safa"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--r-input)] border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <ArrowLeft size={19} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={openModuleSwitcher}
+                aria-label={`Modul aktif ${currentModule.name}. Ketuk untuk ganti modul`}
+                className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-[var(--r-btn)] border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-left"
+              >
+                <span className="shrink-0 text-[var(--accent)]">
+                  <ModuleIcon iconKey={currentModule.iconKey} size={18} />
+                </span>
+                <span className="font-display truncate text-base font-semibold">
+                  {currentModule.shortLabel}
+                </span>
+                <CaretDown
+                  size={14}
+                  weight="bold"
+                  className="shrink-0 text-[var(--ink-muted)]"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <img
+                src={assetUrl('icons/safa-icon.svg')}
+                alt="Ikon Safa"
+                width={36}
+                height={36}
+                fetchPriority="high"
+              />
+              <div>
+                <span className="font-display block text-[1.3rem] font-semibold leading-none tracking-[-0.02em]">
+                  Safa
+                </span>
+                <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
+                  Ruang harian Muslimah
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {currentModule && (
+              <button
+                type="button"
+                onClick={() =>
+                  openQuickAdd(
+                    currentModule.id === 'rencana' ? 'tugas' : 'transaksi',
+                    'expense'
+                  )
+                }
+                aria-label="Catat cepat transaksi atau rencana"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--r-input)] border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]"
+              >
+                <Plus size={19} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={
+                theme === 'light' ? 'Aktifkan tema Malam Teduh' : 'Aktifkan tema Kertas Hangat'
+              }
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--r-input)] border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              {theme === 'light' ? (
+                <Moon size={19} aria-hidden="true" />
+              ) : (
+                <Sun size={19} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </header>
+
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="app-main-pad mx-auto w-full max-w-[960px] flex-1"
+        >
+          <Outlet />
+        </main>
+      </div>
+
+      <FloatingFocusBar />
+      <BottomNav />
+      <QuickAddSheet />
+      <BrandKitModal />
+      <ModuleSwitcherSheet />
+      <ToastHost />
+    </div>
+  );
+}
