@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Ikon aplikasi Safa">
+  <!-- Safe-zone maskable terracotta canvas -->
+  <rect width="512" height="512" rx="112" fill="#B04A2F" />
+  <!-- Subtle inner paper frame arch (Mihrab motif) -->
+  <path
+    d="M124 388V238C124 164 184 114 256 84C328 114 388 164 388 238V388"
+    fill="none"
+    stroke="#FFFDF9"
+    stroke-width="22"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Crescent nestled inside the upper mihrab -->
+  <path
+    d="M276 156C257 160 243 177 243 197C243 220 262 239 285 239C295 239 304 235 311 229C303 246 286 258 266 258C238 258 216 236 216 208C216 180 238 156 266 156C270 156 273 156 276 156Z"
+    fill="#FFFDF9"
+  />
+  <!-- Open personal journal pages at base -->
+  <path
+    d="M158 378C186 356 226 354 256 378C286 354 326 356 354 378"
+    fill="none"
+    stroke="#FFFDF9"
+    stroke-width="22"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M174 334C198 318 230 318 256 338C282 318 314 318 338 334"
+    fill="none"
+    stroke="#F8E8E2"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.88"
+  />
+  <!-- Single sage olive leaf rising from the book spine -->
+  <path
+    d="M256 336C256 300 278 278 308 278C308 310 286 336 256 336Z"
+    fill="#A9D1B9"
+  />
+  <path
+    d="M256 336C256 306 238 288 214 288C214 314 232 336 256 336Z"
+    fill="#8BB89E"
+  />
+</svg>
