@@ -74,6 +74,11 @@ export const useUiStore = create<UiState>((set, get) => ({
   theme: 'light',
   setTheme: (theme) => {
     document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('safa-theme', theme);
+    } catch {
+      // ignore storage restrictions
+    }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', theme === 'dark' ? '#181512' : '#F7F3EC');

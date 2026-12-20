@@ -8,9 +8,12 @@ import {
   Plus,
   Moon,
   Sun,
-  Palette
+  Palette,
+  SignIn,
+  UserCircle
 } from '@phosphor-icons/react';
 import { useUiStore } from '@/stores/useUiStore';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { db } from '@/db/db';
 import { useModules } from '@/modules/useModules';
 import { assetUrl } from '@/utils/asset';
@@ -29,6 +32,7 @@ export function SideNav() {
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
   const openBrandKit = useUiStore((s) => s.openBrandKit);
   const openModuleSwitcher = useUiStore((s) => s.openModuleSwitcher);
+  const authUser = useAuthStore((s) => s.user);
 
   const location = useLocation();
   const { activeModules, checkUnlocked } = useModules();
@@ -221,11 +225,25 @@ export function SideNav() {
 
       {/* Footer Utilities */}
       <div className="mt-4 flex flex-col gap-2 border-t border-[var(--border-hairline)] pt-3">
+        <Link
+          to={authUser ? '/ruang' : '/masuk'}
+          aria-label={authUser ? 'Akun Safa terhubung' : 'Masuk atau daftar akun Safa'}
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs font-semibold text-[var(--ink-primary)] no-underline hover:bg-[var(--bg-subtle)] lg:justify-start lg:px-3"
+        >
+          {authUser ? (
+            <UserCircle size={18} weight="duotone" className="text-[var(--sage)]" aria-hidden="true" />
+          ) : (
+            <SignIn size={18} aria-hidden="true" />
+          )}
+          <span className="hidden truncate lg:inline">
+            {authUser ? authUser.email ?? 'Akun Aktif' : 'Masuk / Daftar'}
+          </span>
+        </Link>
         <button
           type="button"
           onClick={openBrandKit}
           aria-label="Buka Kit Merek Safa"
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--r-input)] border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] lg:justify-start lg:px-3"
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] lg:justify-start lg:px-3"
         >
           <Palette size={18} aria-hidden="true" />
           <span className="hidden lg:inline">Kit Merek</span>
@@ -234,7 +252,7 @@ export function SideNav() {
           type="button"
           onClick={handleToggleTheme}
           aria-label={theme === 'light' ? 'Ubah ke tema Malam Teduh' : 'Ubah ke tema Kertas Hangat'}
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--r-input)] border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] lg:justify-start lg:px-3"
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] lg:justify-start lg:px-3"
         >
           {theme === 'light' ? (
             <Moon size={18} aria-hidden="true" />

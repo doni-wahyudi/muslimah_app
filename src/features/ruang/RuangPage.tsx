@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Crosshair, Moon, Sun, Palette } from '@phosphor-icons/react';
+import { Crosshair, Moon, Sun, Palette, SignIn, SignOut, UserCircle } from '@phosphor-icons/react';
 import {
   HaidCrescentLeafIcon,
   JournalQuillIcon,
@@ -16,7 +16,10 @@ import { Button } from '@/components/ui/Button';
 import { StatusTag } from '@/components/ui/StatusTag';
 import { FormField, INPUT_CLASS } from '@/components/ui/FormField';
 import { LoadingSkeleton } from '@/components/ui/StateViews';
+import { InstallPwaCard } from '@/components/ui/InstallPwaCard';
 import { useUiStore } from '@/stores/useUiStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { signOutUser } from '@/services/authService';
 import { INDONESIA_CITIES } from '@/utils/prayer';
 import { formatDateShortIndo, inclusiveDaysBetween } from '@/utils/date';
 import { getActiveHaidCycle, toggleHaidMode } from '@/features/rencana/haidService';
@@ -27,6 +30,9 @@ export function RuangPage() {
   const setTheme = useUiStore((s) => s.setTheme);
   const openBrandKit = useUiStore((s) => s.openBrandKit);
   const pushToast = useUiStore((s) => s.pushToast);
+  const authUser = useAuthStore((s) => s.user);
+  const isSupabaseConfigured = useAuthStore((s) => s.isConfigured);
+  const [signingOut, setSigningOut] = useState(false);
 
   const prefs = useLiveQuery(() => db.preferences.get('profile'));
   const haidCycles = useLiveQuery(() =>
@@ -118,13 +124,91 @@ export function RuangPage() {
     }
   };
 
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      const res = await signOutUser();
+      if (res.ok) {
+        pushToast('Anda telah keluar dari akun cloud. Data lokal tetap aman di perangkat.');
+      } else if (res.error) {
+        pushToast(res.error, 'danger');
+      }
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   return (
     <div className="safa-page-enter space-y-6">
       <div>
         <h1 className="safa-h1">Ruang Safa</h1>
         <p className="mb-0 mt-1 text-[0.84rem] text-[var(--ink-muted)]">
-          Pengaturan pribadi, riwayat Mode Haid, dan peta modul super app
+          Akun cloud, pemasangan PWA, pengaturan pribadi, dan riwayat Mode Haid
         </p>
+      </div>
+
+      {/* Account Cloud + Installable PWA Row */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <PaperCard>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--accent-soft)] text-[var(--accent)]">
+                <UserCircle size={24} weight="duotone" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="font-display m-0 text-[1.08rem] font-semibold">
+                  Akun &amp; Cadangan Cloud
+                </h2>
+                <span className="text-xs text-[var(--ink-muted)]">
+                  {authUser ? authUser.email : 'Mode Perangkat Lokal (Offline-First)'}
+                </span>
+              </div>
+            </div>
+            <StatusTag tone={authUser ? 'safe' : 'soon'}>
+              {authUser ? 'Tersambung' : 'Lokal'}
+            </StatusTag>
+          </div>
+
+          {authUser ? (
+            <div className="space-y-3">
+              <p className="m-0 text-sm text-[var(--ink-muted)]">
+                Akun Anda terhubung dengan Supabase sebagai{' '}
+                <strong className="text-[var(--ink-primary)]">{authUser.email}</strong>. Data tetap
+                tersimpan cepat di perangkat dan siap disinkronkan.
+              </p>
+              <Button variant="secondary" onClick={() => void handleSignOut()} disabled={signingOut}>
+                <SignOut size={17} aria-hidden="true" />
+                <span>{signingOut ? 'Keluar...' : 'Keluar dari Akun'}</span>
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="m-0 text-sm text-[var(--ink-muted)]">
+                Masuk atau buat akun Safa untuk mencadangkan catatan ibadah, keuangan, dan daftar
+                modul yang Anda buka lintas perangkat.
+              </p>
+              {!isSupabaseConfigured && (
+                <p className="m-0 rounded-[var(--r-input)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-muted)]">
+                  Catatan pengembang: Tambahkan secret{' '}
+                  <code className="font-mono">VITE_SUPABASE_URL</code> dan{' '}
+                  <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> di GitHub agar autentikasi
+                  cloud aktif.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" onClick={() => navigate('/masuk')}>
+                  <SignIn size={17} weight="bold" aria-hidden="true" />
+                  <span>Masuk</span>
+                </Button>
+                <Button variant="secondary" onClick={() => navigate('/daftar')}>
+                  <span>Daftar Akun Baru</span>
+                </Button>
+              </div>
+            </div>
+          )}
+        </PaperCard>
+
+        <InstallPwaCard />
       </div>
 
       {/* Personal Settings + Mode Haid */}

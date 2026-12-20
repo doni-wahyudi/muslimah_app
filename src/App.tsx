@@ -3,9 +3,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ErrorState, LoadingSkeleton } from '@/components/ui/StateViews';
+import { SplashScreen } from '@/components/ui/SplashScreen';
 import { ensureInitialData } from '@/db/seed';
 import { processDueRecurringRules } from '@/features/keuangan/recurringService';
 import { ModuleGate } from '@/modules/ModuleGate';
+import { initAuthSession } from '@/services/authService';
 import { useUiStore } from '@/stores/useUiStore';
 
 const BerandaPage = lazy(() =>
@@ -44,6 +46,12 @@ const ModulCatalogPage = lazy(() =>
     default: m.ModulCatalogPage
   }))
 );
+const LoginPage = lazy(() =>
+  import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const SignupPage = lazy(() =>
+  import('@/features/auth/SignupPage').then((m) => ({ default: m.SignupPage }))
+);
 
 export function App() {
   const setTheme = useUiStore((s) => s.setTheme);
@@ -56,9 +64,15 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    ensureInitialData()
-      .then(async (prefs) => {
-        if (!active) return;
+    let unsubscribeAuth: (() => void) | null = null;
+
+    Promise.all([ensureInitialData(), initAuthSession()])
+      .then(async ([prefs, unsub]) => {
+        if (!active) {
+          unsub();
+          return;
+        }
+        unsubscribeAuth = unsub;
         setTheme(prefs.theme);
         setHideBalances(prefs.hideBalances ?? false);
         setArabicFontScale(prefs.arabicFontScale ?? 'md');
@@ -77,6 +91,7 @@ export function App() {
       });
     return () => {
       active = false;
+      if (unsubscribeAuth) unsubscribeAuth();
     };
   }, [setTheme, setHideBalances, setArabicFontScale, pushToast]);
 
@@ -93,17 +108,31 @@ export function App() {
   }
 
   if (!ready) {
-    return (
-      <div className="mx-auto max-w-[600px] p-6">
-        <LoadingSkeleton label="Menyiapkan Ruang Harian Safa..." />
-      </div>
-    );
+    return <SplashScreen message="Menyiapkan ruang harian Muslimah..." />;
   }
 
   return (
     <ErrorBoundary>
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
+          <Route
+            path="/masuk"
+            element={
+              <Suspense fallback={<SplashScreen message="Membuka halaman masuk..." />}>
+                <LoginPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/daftar"
+            element={
+              <Suspense fallback={<SplashScreen message="Membuka halaman pendaftaran..." />}>
+                <SignupPage />
+              </Suspense>
+            }
+          />
+          <Route path="/login" element={<Navigate to="/masuk" replace />} />
+          <Route path="/signup" element={<Navigate to="/daftar" replace />} />
           <Route path="/" element={<AppShell />}>
             <Route
               index

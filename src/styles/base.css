@@ -270,6 +270,19 @@
   }
 }
 
+@keyframes safaSplashBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.safa-splash-bar {
+  animation: safaSplashBar 1.35s ease-in-out infinite;
+}
+
 .safa-anime-alive {
   animation: safaAnimeAlive 4.6s ease-in-out infinite;
   transform-origin: center bottom;

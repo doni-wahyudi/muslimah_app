@@ -15,16 +15,21 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/safa-icon.svg', 'icons/apple-touch-icon.png', 'safa-logo.svg'],
       manifest: {
+        id: BASE_PATH,
         name: 'Safa: Ruang Harian Muslimah',
         short_name: 'Safa',
-        description: 'Aplikasi harian Muslimah untuk merencanakan ibadah, rutinitas, keuangan rumah tangga, dan kegiatan komunitas.',
+        description:
+          'Aplikasi harian Muslimah untuk merencanakan ibadah, dzikir, keuangan rumah tangga, dapur, usaha rumahan, dan catatan kajian secara offline maupun cloud.',
         lang: 'id',
+        dir: 'ltr',
         start_url: BASE_PATH,
         scope: BASE_PATH,
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
         orientation: 'portrait-primary',
         background_color: '#F7F3EC',
         theme_color: '#F7F3EC',
+        categories: ['lifestyle', 'productivity', 'finance'],
         icons: [
           {
             src: `${BASE_PATH}icons/icon-192.png`,
@@ -36,12 +41,36 @@ export default defineConfig({
             src: `${BASE_PATH}icons/icon-512.png`,
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'any'
+          },
+          {
+            src: `${BASE_PATH}icons/icon-512.png`,
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
+          }
+        ],
+        shortcuts: [
+          {
+            name: 'Dzikir & Al-Qur\'an',
+            short_name: 'Dzikir',
+            url: `${BASE_PATH}ibadah`,
+            icons: [{ src: `${BASE_PATH}icons/icon-192.png`, sizes: '192x192' }]
+          },
+          {
+            name: 'Catat Keuangan',
+            short_name: 'Keuangan',
+            url: `${BASE_PATH}keuangan`,
+            icons: [{ src: `${BASE_PATH}icons/icon-192.png`, sizes: '192x192' }]
           }
         ]
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        navigateFallback: `${BASE_PATH}index.html`,
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,

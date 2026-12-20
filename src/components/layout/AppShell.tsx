@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CaretDown, Moon, Plus, Sun } from '@phosphor-icons/react';
+import { ArrowLeft, CaretDown, Moon, Plus, Sun, UserCircle } from '@phosphor-icons/react';
 import { SideNav } from './SideNav';
 import { BottomNav } from './BottomNav';
 import { FloatingFocusBar } from './FloatingFocusBar';
@@ -8,6 +8,7 @@ import { BrandKitModal } from './BrandKitModal';
 import { ModuleSwitcherSheet } from './ModuleSwitcherSheet';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { useUiStore } from '@/stores/useUiStore';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { db } from '@/db/db';
 import { getModuleByPathname } from '@/modules/registry';
 import { MODULE_TONE_STYLES } from '@/modules/moduleTones';
@@ -19,6 +20,7 @@ export function AppShell() {
   const setTheme = useUiStore((s) => s.setTheme);
   const openModuleSwitcher = useUiStore((s) => s.openModuleSwitcher);
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
+  const authUser = useAuthStore((s) => s.user);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -97,6 +99,22 @@ export function AppShell() {
           )}
 
           <div className="flex shrink-0 items-center gap-1.5">
+            {!currentModule && (
+              <button
+                type="button"
+                onClick={() => navigate(authUser ? '/ruang' : '/masuk')}
+                aria-label={authUser ? 'Lihat akun Safa' : 'Masuk atau daftar akun Safa'}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <UserCircle
+                  size={19}
+                  weight={authUser ? 'duotone' : 'regular'}
+                  className={authUser ? 'text-[var(--sage)]' : ''}
+                  aria-hidden="true"
+                />
+                <span>{authUser ? 'Akun' : 'Masuk'}</span>
+              </button>
+            )}
             {currentModule && (
               <button
                 type="button"

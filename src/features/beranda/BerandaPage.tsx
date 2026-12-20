@@ -30,6 +30,7 @@ import {
 import { getUrgentPantryItems } from '@/features/dapur/pantryUtils';
 import { getQadhaSummary } from '@/features/dapur/qadhaUtils';
 import { ModuleLauncherGrid } from './ModuleLauncherGrid';
+import { InstallPwaCard } from '@/components/ui/InstallPwaCard';
 
 export function BerandaPage() {
   const navigate = useNavigate();
@@ -278,6 +279,9 @@ export function BerandaPage() {
           </button>
         </div>
       </div>
+
+      {/* Installable PWA prompt banner (shown only when installable or iOS Safari) */}
+      <InstallPwaCard compact />
 
       {/* Identity Motif: Compact Above-the-Fold Mihrab Prayer Card + Time-of-Day Ambient Wash */}
       <MihrabCard className="mb-3.5 px-4 pb-4 pt-4">
