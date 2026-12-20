@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CaretLeft, CaretRight, ChartBar, Plus } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, ChartBar, Eye, EyeSlash, Plus } from '@phosphor-icons/react';
 import { db } from '@/db/db';
 import { DEFAULT_PREFERENCES } from '@/db/seed';
 import { Button } from '@/components/ui/Button';
@@ -43,6 +43,9 @@ export function KeuanganPage() {
       : 'ringkasan';
 
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
+  const hideBalances = useUiStore((s) => s.hideBalances);
+  const setHideBalances = useUiStore((s) => s.setHideBalances);
+  const pushToast = useUiStore((s) => s.pushToast);
   const [cycleOffset, setCycleOffset] = useState(0);
   const todayKey = toDateKey();
 
@@ -107,6 +110,15 @@ export function KeuanganPage() {
     setSearchParams(id === 'ringkasan' ? {} : { tab: id });
   };
 
+  const handleTogglePrivacy = async () => {
+    const next = !hideBalances;
+    setHideBalances(next);
+    await db.preferences.update('profile', { hideBalances: next, updatedAt: Date.now() });
+    pushToast(
+      next ? 'Nominal keuangan disembunyikan untuk privasi.' : 'Nominal keuangan ditampilkan kembali.'
+    );
+  };
+
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -117,7 +129,7 @@ export function KeuanganPage() {
               type="button"
               onClick={() => setCycleOffset((o) => o - 1)}
               aria-label="Siklus gajian sebelumnya"
-              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--r-tag)] border border-[var(--border-control)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--r-tag)] border border-[var(--border-soft)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]"
             >
               <CaretLeft size={16} aria-hidden="true" />
             </button>
@@ -129,7 +141,7 @@ export function KeuanganPage() {
               onClick={() => setCycleOffset((o) => o + 1)}
               disabled={cycleOffset >= 0}
               aria-label="Siklus gajian berikutnya"
-              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--r-tag)] border border-[var(--border-control)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--r-tag)] border border-[var(--border-soft)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]"
             >
               <CaretRight size={16} aria-hidden="true" />
             </button>
@@ -137,6 +149,15 @@ export function KeuanganPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleTogglePrivacy()}
+            aria-pressed={hideBalances}
+            aria-label={hideBalances ? 'Tampilkan nominal keuangan' : 'Sembunyikan nominal keuangan'}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--r-btn)] border border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:border-[var(--border-control)] hover:text-[var(--ink-primary)]"
+          >
+            {hideBalances ? <EyeSlash size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
           <Button
             variant="secondary"
             onClick={() => setTab('laporan')}
@@ -152,11 +173,11 @@ export function KeuanganPage() {
         </div>
       </div>
 
-      {/* Sub-tabs (hidden on mobile because BottomNav becomes Keuangan's own menu) */}
+      {/* Tablet-only sub-tabs (Mobile uses BottomNav; Desktop lg+ uses SideNav) */}
       <div
         role="tablist"
         aria-label="Bagian modul Keuangan"
-        className="mb-4 hidden gap-2 overflow-x-auto pb-1 sm:flex"
+        className="mb-4 hidden gap-2 overflow-x-auto pb-1 sm:flex lg:hidden"
       >
         {TABS.map((tab) => {
           const selected = activeTab === tab.id;
@@ -171,7 +192,7 @@ export function KeuanganPage() {
                 'min-h-[44px] shrink-0 whitespace-nowrap rounded-[var(--r-input)] border px-3.5 py-2 text-sm font-semibold transition-colors',
                 selected
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                  : 'border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]'
+                  : 'border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]'
               ].join(' ')}
             >
               {tab.label}

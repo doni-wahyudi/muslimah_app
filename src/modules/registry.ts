@@ -5,8 +5,10 @@ export type PricingModel = 'free_core' | 'one_time_unlock';
 export type ModuleAvailability = 'ready' | 'coming_soon';
 export type ModuleIconKey =
   | 'rencana'
+  | 'ibadah'
   | 'keuangan'
   | 'dapur'
+  | 'usaha'
   | 'tantangan'
   | 'jurnal'
   | 'kajian_eo'
@@ -18,6 +20,10 @@ export type SubMenuIconKey =
   | 'rutinitas'
   | 'mingguan'
   | 'fokus'
+  | 'dzikir'
+  | 'doa'
+  | 'tasbih'
+  | 'khatam'
   | 'ringkasan'
   | 'transaksi'
   | 'dompet'
@@ -25,12 +31,14 @@ export type SubMenuIconKey =
   | 'zakat'
   | 'laporan'
   | 'dapur_semua'
-  | 'dapur_kulkas'
-  | 'dapur_freezer'
-  | 'dapur_lemari'
+  | 'dapur_meal'
+  | 'dapur_belanja'
+  | 'usaha_kas'
+  | 'usaha_arisan'
   | 'tantangan'
   | 'qadha'
   | 'kesejahteraan'
+  | 'kajian'
   | 'bacaan'
   | 'tahunan';
 
@@ -67,7 +75,7 @@ export interface SafaModuleDefinition {
 export const MODULE_CATEGORY_LABELS: Record<ModuleCategory, string> = {
   inti: 'Inti Harian',
   ibadah: 'Ibadah & Ilmu',
-  keuangan: 'Keuangan Syariah',
+  keuangan: 'Keuangan & Usaha',
   rumah_tangga: 'Rumah Tangga & Diri',
   komunitas: 'Komunitas Muslimah'
 };
@@ -79,7 +87,7 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
     shortLabel: 'Rencana',
     tagline: 'Rutinitas waktu sholat, Mode Haid, pekanan & fokus',
     description:
-      'Susun rutinitas harian mengikuti 5 waktu sholat dengan jeda tenang saat Mode Haid, agenda pekanan, dan sesi Timer Fokus.',
+      'Susun rutinitas harian mengikuti 5 waktu sholat dengan pendamping fiqih Mode Haid, mode Hari Berat, agenda pekanan, dan sesi Timer Fokus.',
     category: 'inti',
     route: '/rencana',
     iconKey: 'rencana',
@@ -118,9 +126,67 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
       }
     ],
     highlights: [
-      'Rutinitas dikelompokkan per blok waktu sholat (Subuh s.d. Isya)',
-      'Mode Haid menjeda kewajiban tanpa memutus konsistensi harian',
-      'Agenda pekanan dengan penanda prioritas dan Timer Fokus melingkar'
+      'Rutinitas per blok waktu sholat dan pengingat puasa sunnah peka Mode Haid',
+      'Pendamping fiqih batas haid 15 hari, panduan mandi wajib, dan Mode Hari Berat',
+      'Agenda pekanan prioritas dan Timer Fokus melingkar'
+    ]
+  },
+  {
+    id: 'ibadah',
+    name: "Dzikir & Qur'an",
+    shortLabel: 'Dzikir',
+    tagline: 'Dzikir pagi/petang, doa Muslimah, tasbih ketuk & khatam',
+    description:
+      "Baca dzikir pagi-petang dan doa khusus Muslimah lengkap dengan teks Arab, arti, rujukan hadis, tasbih ketuk, kalkulator khatam Al-Qur'an, dan muraja'ah hafalan.",
+    category: 'ibadah',
+    route: '/ibadah',
+    iconKey: 'ibadah',
+    tileTone: 'sage',
+    pricingModel: 'free_core',
+    plannedPriceIdr: null,
+    availability: 'ready',
+    isCore: true,
+    defaultPinned: false,
+    illustrationPath: '/illustrations/kajian-quran.webp',
+    illustrationDims: { width: 630, height: 530 },
+    subMenus: [
+      {
+        id: 'dzikir',
+        label: 'Dzikir Pagi & Petang',
+        shortLabel: 'Dzikir',
+        route: '/ibadah',
+        iconKey: 'dzikir',
+        showInMobileBar: true
+      },
+      {
+        id: 'doa',
+        label: 'Doa Muslimah',
+        shortLabel: 'Doa',
+        route: '/ibadah?tab=doa',
+        iconKey: 'doa',
+        showInMobileBar: true
+      },
+      {
+        id: 'tasbih',
+        label: 'Tasbih Ketuk',
+        shortLabel: 'Tasbih',
+        route: '/ibadah?tab=tasbih',
+        iconKey: 'tasbih',
+        showInMobileBar: true
+      },
+      {
+        id: 'khatam',
+        label: 'Khatam & Hafalan',
+        shortLabel: 'Khatam',
+        route: '/ibadah?tab=khatam',
+        iconKey: 'khatam',
+        showInMobileBar: true
+      }
+    ],
+    highlights: [
+      'Dzikir pagi & petang dengan teks Arab jelas, latin opsional, arti, dan rujukan',
+      'Koleksi doa harian Muslimah (saat nyeri haid, hamil, dapur, safar, ketenangan)',
+      "Tasbih ketuk offline, kalkulator target khatam 604 halaman, dan pelacak muraja'ah"
     ]
   },
   {
@@ -199,11 +265,11 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
   },
   {
     id: 'dapur',
-    name: 'Stok Dapur & Kulkas',
+    name: 'Dapur & Menu',
     shortLabel: 'Dapur',
-    tagline: 'Pantau kesegaran bahan dan sambungkan ke belanja',
+    tagline: 'Stok kulkas, menu masakan sepekan & daftar belanja otomatis',
     description:
-      'Catat bahan di kulkas, freezer, dan lemari dapur lengkap dengan peringatan hampir kedaluwarsa agar tidak mubazir dan terhubung ke pos Belanja Dapur.',
+      'Pantau kesegaran bahan kulkas, susun rencana menu masakan 7 hari, dan hasilkan daftar belanja otomatis yang terhubung langsung ke pos Belanja Dapur.',
     category: 'rumah_tangga',
     route: '/dapur',
     iconKey: 'dapur',
@@ -217,42 +283,76 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
     illustrationDims: { width: 680, height: 507 },
     subMenus: [
       {
-        id: 'semua',
-        label: 'Semua Stok',
-        shortLabel: 'Semua',
+        id: 'stok',
+        label: 'Stok Kulkas',
+        shortLabel: 'Stok',
         route: '/dapur',
         iconKey: 'dapur_semua',
         showInMobileBar: true
       },
       {
-        id: 'kulkas',
-        label: 'Kulkas',
-        shortLabel: 'Kulkas',
-        route: '/dapur?loc=kulkas',
-        iconKey: 'dapur_kulkas',
+        id: 'menu',
+        label: 'Menu Sepekan',
+        shortLabel: 'Menu',
+        route: '/dapur?tab=menu',
+        iconKey: 'dapur_meal',
         showInMobileBar: true
       },
       {
-        id: 'freezer',
-        label: 'Freezer',
-        shortLabel: 'Freezer',
-        route: '/dapur?loc=freezer',
-        iconKey: 'dapur_freezer',
-        showInMobileBar: true
-      },
-      {
-        id: 'lemari',
-        label: 'Lemari & Meja',
-        shortLabel: 'Lemari',
-        route: '/dapur?loc=lemari',
-        iconKey: 'dapur_lemari',
+        id: 'belanja',
+        label: 'Daftar Belanja',
+        shortLabel: 'Belanja',
+        route: '/dapur?tab=belanja',
+        iconKey: 'dapur_belanja',
         showInMobileBar: true
       }
     ],
     highlights: [
-      'Pengelompokan lokasi simpan khas dapur rumah tangga Indonesia',
-      'Peringatan otomatis di Beranda saat bahan tersisa 2 hari atau kurang',
-      'Tombol Catat Belanja langsung membuka form transaksi Belanja Dapur'
+      'Pantau kesegaran bahan kulkas, freezer, dan lemari dapur agar anti-mubazir',
+      'Perencana menu Pagi/Siang/Malam/Bekal yang menyorot bahan hampir kedaluwarsa',
+      'Tarik bahan otomatis ke Daftar Belanja dan catat totalnya ke Keuangan'
+    ]
+  },
+  {
+    id: 'usaha',
+    name: 'Usaha & Arisan',
+    shortLabel: 'Usaha',
+    tagline: 'Kas usaha rumahan, pesanan pelanggan & buku arisan/patungan',
+    description:
+      'Pisahkan pembukuan jualan rumahan (modal, penjualan, status pesanan DP/Lunas, zakat perdagangan) sekaligus kelola setoran arisan dan patungan keluarga.',
+    category: 'keuangan',
+    route: '/usaha',
+    iconKey: 'usaha',
+    tileTone: 'warm',
+    pricingModel: 'one_time_unlock',
+    plannedPriceIdr: 35000,
+    availability: 'ready',
+    isCore: false,
+    defaultPinned: false,
+    illustrationPath: '/illustrations/usaha-rumahan.webp',
+    illustrationDims: { width: 635, height: 546 },
+    subMenus: [
+      {
+        id: 'kas',
+        label: 'Kas Usaha Rumahan',
+        shortLabel: 'Kas Usaha',
+        route: '/usaha',
+        iconKey: 'usaha_kas',
+        showInMobileBar: true
+      },
+      {
+        id: 'arisan',
+        label: 'Arisan & Patungan',
+        shortLabel: 'Arisan',
+        route: '/usaha?tab=arisan',
+        iconKey: 'usaha_arisan',
+        showInMobileBar: true
+      }
+    ],
+    highlights: [
+      'Kas usaha terpisah dari uang belanja rumah tangga, lengkap dengan laba bersih',
+      'Daftar pesanan pelanggan (Belum Bayar / DP / Lunas) dan estimasi zakat niaga',
+      'Buku Arisan & Patungan: ceklis setoran anggota, total kas, dan catatan giliran'
     ]
   },
   {
@@ -299,11 +399,11 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
   },
   {
     id: 'jurnal',
-    name: 'Kesejahteraan & Bacaan',
+    name: 'Jurnal & Kajian',
     shortLabel: 'Jurnal',
-    tagline: 'Air minum, tidur, syukur harian, daftar kitab & target tahunan',
+    tagline: 'Muhasabah malam, catatan kajian, daftar bacaan & target tahunan',
     description:
-      'Ruang merawat kesehatan tubuh dan ketenangan hati: catatan minum air, jam tidur, suasana hati, rasa syukur, daftar bacaan, dan target tahunan.',
+      'Catat materi kajian yang poin aksinya bisa langsung dikirim ke Rencana, ditambah muhasabah malam, kesehatan harian, daftar kitab, dan target tahunan.',
     category: 'rumah_tangga',
     route: '/jurnal',
     iconKey: 'jurnal',
@@ -313,15 +413,23 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
     availability: 'ready',
     isCore: false,
     defaultPinned: false,
-    illustrationPath: '/illustrations/beranda-morning.webp',
-    illustrationDims: { width: 599, height: 799 },
+    illustrationPath: '/illustrations/kajian-quran.webp',
+    illustrationDims: { width: 630, height: 530 },
     subMenus: [
       {
         id: 'kesejahteraan',
-        label: 'Kesejahteraan',
-        shortLabel: 'Sehat',
+        label: 'Muhasabah & Sehat',
+        shortLabel: 'Muhasabah',
         route: '/jurnal',
         iconKey: 'kesejahteraan',
+        showInMobileBar: true
+      },
+      {
+        id: 'kajian',
+        label: 'Catatan Kajian',
+        shortLabel: 'Kajian',
+        route: '/jurnal?tab=kajian',
+        iconKey: 'kajian',
         showInMobileBar: true
       },
       {
@@ -342,15 +450,15 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
       }
     ],
     highlights: [
-      'Pencatat gelas air, durasi tidur, suasana hati, dan satu hal yang disyukuri',
-      'Pelacak progres halaman buku dan kitab yang sedang dibaca',
-      'Peta target tahunan lintas bidang (Ibadah, Keluarga, Keuangan, Ilmu)'
+      'Catatan kajian per tema & pemateri dengan tombol 1-ketuk Jadikan Tugas/Rutinitas',
+      'Muhasabah malam 3 menit (syukur, yang melelahkan, doa esok) + air & tidur',
+      'Pelacak progres bacaan buku/kitab dan target tahunan lintas bidang'
     ]
   },
   {
     id: 'kajian_eo',
     name: 'Acara & Kajian',
-    shortLabel: 'Kajian',
+    shortLabel: 'Acara',
     tagline: 'Rundown majelis taklim, panitia, logistik & anggaran acara',
     description:
       'Alat bantu panitia pengajian, seminar Muslimah, bakti sosial, dan walimah untuk menyusun rundown, pembagian PIC, perlengkapan, dan vendor konsumsi.',
@@ -470,10 +578,9 @@ export function isSubMenuActive(
   if (pathname !== targetPath) return false;
   const currentParams = new URLSearchParams(search);
   const currentTab = currentParams.get('tab');
-  const currentLoc = currentParams.get('loc');
 
   if (!targetQuery) {
-    return !currentTab && !currentLoc;
+    return !currentTab;
   }
 
   const targetParams = new URLSearchParams(targetQuery);

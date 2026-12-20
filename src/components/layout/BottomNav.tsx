@@ -32,33 +32,44 @@ export function BottomNav() {
     return (
       <nav
         aria-label={`Menu modul ${currentModule.name}`}
-        className={`bottom-nav-safe fixed inset-x-0 bottom-0 z-40 grid ${gridColsClass} items-center gap-1 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-bar)] sm:hidden`}
+        className="bottom-nav-safe fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-bar)] sm:hidden"
       >
-        {mobileItems.map((sub) => {
-          const active = isSubMenuActive(sub.route, location.pathname, location.search);
-          return (
-            <Link
-              key={sub.route}
-              to={sub.route}
-              aria-current={active ? 'page' : undefined}
-              className={[
-                'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[var(--r-input)] px-1 py-1 text-[0.72rem] font-semibold no-underline transition-colors',
-                active
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-              ].join(' ')}
-            >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0.5 h-[3px] w-6 rounded-full bg-[var(--accent)]"
-                />
-              )}
-              <SubMenuIcon iconKey={sub.iconKey} size={20} active={active} />
-              <span className="max-w-full truncate">{sub.shortLabel}</span>
-            </Link>
-          );
-        })}
+        <Link
+          to="/"
+          aria-label="Pulang ke Beranda Safa"
+          className="flex min-h-[52px] w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--r-input)] border-r border-[var(--border-hairline)] pr-1 text-[0.68rem] font-semibold text-[var(--ink-muted)] no-underline transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+        >
+          <House size={19} weight="regular" aria-hidden="true" />
+          <span>Beranda</span>
+        </Link>
+
+        <div className={`grid min-w-0 flex-1 ${gridColsClass} items-center gap-1`}>
+          {mobileItems.map((sub) => {
+            const active = isSubMenuActive(sub.route, location.pathname, location.search);
+            return (
+              <Link
+                key={sub.route}
+                to={sub.route}
+                aria-current={active ? 'page' : undefined}
+                className={[
+                  'relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[var(--r-input)] px-1 py-1 text-[0.72rem] font-semibold no-underline transition-colors',
+                  active
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
+                ].join(' ')}
+              >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0.5 h-[3px] w-6 rounded-full bg-[var(--accent)]"
+                  />
+                )}
+                <SubMenuIcon iconKey={sub.iconKey} size={20} active={active} />
+                <span className="max-w-full truncate">{sub.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </div>
       </nav>
     );
   }

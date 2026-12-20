@@ -10,20 +10,24 @@ import {
   Wallet,
   HandCoins,
   ChartBar,
-  Package,
-  Snowflake,
-  Archive,
+  ForkKnife,
+  ShoppingCart,
   Trophy,
   Heart,
   BookOpenText,
-  Target
+  Target,
+  Notebook,
+  HandsPraying,
+  SunHorizon
 } from '@phosphor-icons/react';
 import {
   JournalQuillIcon,
   MizanScaleIcon,
   PantryJarIcon,
   QadhaMoonIcon,
-  TasbihIcon
+  QuranRehalIcon,
+  TasbihIcon,
+  UsahaShopIcon
 } from '@/components/icons/SafaIcons';
 import type { ModuleIconKey, SubMenuIconKey } from './registry';
 
@@ -37,10 +41,14 @@ export function ModuleIcon({ iconKey, size = 20, className = '' }: ModuleIconPro
   switch (iconKey) {
     case 'rencana':
       return <TasbihIcon size={size} className={className} />;
+    case 'ibadah':
+      return <QuranRehalIcon size={size} className={className} />;
     case 'keuangan':
       return <MizanScaleIcon size={size} className={className} />;
     case 'dapur':
       return <PantryJarIcon size={size} className={className} />;
+    case 'usaha':
+      return <UsahaShopIcon size={size} className={className} />;
     case 'tantangan':
       return <QadhaMoonIcon size={size} className={className} />;
     case 'jurnal':
@@ -77,6 +85,14 @@ export function SubMenuIcon({
       return <CalendarBlank size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'fokus':
       return <Timer size={size} weight={weight} className={className} aria-hidden="true" />;
+    case 'dzikir':
+      return <SunHorizon size={size} weight={weight} className={className} aria-hidden="true" />;
+    case 'doa':
+      return <HandsPraying size={size} weight={weight} className={className} aria-hidden="true" />;
+    case 'tasbih':
+      return <TasbihIcon size={size} className={className} />;
+    case 'khatam':
+      return <QuranRehalIcon size={size} className={className} />;
     case 'ringkasan':
       return <ChartPieSlice size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'transaksi':
@@ -91,18 +107,22 @@ export function SubMenuIcon({
       return <ChartBar size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'dapur_semua':
       return <PantryJarIcon size={size} className={className} />;
-    case 'dapur_kulkas':
-      return <Package size={size} weight={weight} className={className} aria-hidden="true" />;
-    case 'dapur_freezer':
-      return <Snowflake size={size} weight={weight} className={className} aria-hidden="true" />;
-    case 'dapur_lemari':
-      return <Archive size={size} weight={weight} className={className} aria-hidden="true" />;
+    case 'dapur_meal':
+      return <ForkKnife size={size} weight={weight} className={className} aria-hidden="true" />;
+    case 'dapur_belanja':
+      return <ShoppingCart size={size} weight={weight} className={className} aria-hidden="true" />;
+    case 'usaha_kas':
+      return <UsahaShopIcon size={size} className={className} />;
+    case 'usaha_arisan':
+      return <UsersThree size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'tantangan':
       return <Trophy size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'qadha':
       return <QadhaMoonIcon size={size} className={className} />;
     case 'kesejahteraan':
       return <Heart size={size} weight={weight} className={className} aria-hidden="true" />;
+    case 'kajian':
+      return <Notebook size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'bacaan':
       return <BookOpenText size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'tahunan':

@@ -12,7 +12,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     'bg-[var(--accent)] text-[var(--accent-ink)] border border-[var(--accent)] hover:bg-[var(--accent-hover)] active:scale-[0.98]',
   secondary:
-    'bg-[var(--bg-surface)] text-[var(--ink-primary)] border border-[var(--border-control)] hover:bg-[var(--bg-subtle)] active:scale-[0.98]',
+    'bg-[var(--bg-surface)] text-[var(--ink-primary)] border border-[var(--border-soft)] hover:border-[var(--border-control)] hover:bg-[var(--bg-subtle)] active:scale-[0.98]',
   ghost:
     'bg-transparent text-[var(--accent)] border border-transparent hover:bg-[var(--accent-soft)] underline underline-offset-4',
   danger:

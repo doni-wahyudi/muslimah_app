@@ -14,8 +14,14 @@ const BerandaPage = lazy(() =>
 const RencanaPage = lazy(() =>
   import('@/features/rencana/RencanaPage').then((m) => ({ default: m.RencanaPage }))
 );
+const IbadahPage = lazy(() =>
+  import('@/features/ibadah/IbadahPage').then((m) => ({ default: m.IbadahPage }))
+);
 const KeuanganPage = lazy(() =>
   import('@/features/keuangan/KeuanganPage').then((m) => ({ default: m.KeuanganPage }))
+);
+const UsahaPage = lazy(() =>
+  import('@/features/usaha/UsahaPage').then((m) => ({ default: m.UsahaPage }))
 );
 const RuangPage = lazy(() =>
   import('@/features/ruang/RuangPage').then((m) => ({ default: m.RuangPage }))
@@ -41,6 +47,8 @@ const ModulCatalogPage = lazy(() =>
 
 export function App() {
   const setTheme = useUiStore((s) => s.setTheme);
+  const setHideBalances = useUiStore((s) => s.setHideBalances);
+  const setArabicFontScale = useUiStore((s) => s.setArabicFontScale);
   const pushToast = useUiStore((s) => s.pushToast);
   const [initError, setInitError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -52,6 +60,8 @@ export function App() {
       .then(async (prefs) => {
         if (!active) return;
         setTheme(prefs.theme);
+        setHideBalances(prefs.hideBalances ?? false);
+        setArabicFontScale(prefs.arabicFontScale ?? 'md');
         if (!recurringChecked.current) {
           recurringChecked.current = true;
           const generated = await processDueRecurringRules();
@@ -68,7 +78,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [setTheme, pushToast]);
+  }, [setTheme, setHideBalances, setArabicFontScale, pushToast]);
 
   if (initError) {
     return (
@@ -114,11 +124,31 @@ export function App() {
               }
             />
             <Route
+              path="ibadah"
+              element={
+                <ModuleGate moduleId="ibadah">
+                  <Suspense fallback={<LoadingSkeleton label="Memuat Dzikir & Al-Qur'an..." />}>
+                    <IbadahPage />
+                  </Suspense>
+                </ModuleGate>
+              }
+            />
+            <Route
               path="keuangan"
               element={
                 <ModuleGate moduleId="keuangan">
                   <Suspense fallback={<LoadingSkeleton label="Memuat Keuangan..." />}>
                     <KeuanganPage />
+                  </Suspense>
+                </ModuleGate>
+              }
+            />
+            <Route
+              path="usaha"
+              element={
+                <ModuleGate moduleId="usaha">
+                  <Suspense fallback={<LoadingSkeleton label="Memuat Usaha & Arisan..." />}>
+                    <UsahaPage />
                   </Suspense>
                 </ModuleGate>
               }

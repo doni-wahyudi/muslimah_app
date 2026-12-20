@@ -9,6 +9,7 @@ export interface BaseEntity {
 }
 
 export type ThemeMode = 'light' | 'dark';
+export type ArabicFontScale = 'sm' | 'md' | 'lg';
 
 export type RoutineZone =
   | 'subuh_pagi'
@@ -25,8 +26,10 @@ export const ROUTINE_ZONES: Array<{ id: RoutineZone; label: string }> = [
 
 export type ModuleId =
   | 'rencana'
+  | 'ibadah'
   | 'keuangan'
   | 'dapur'
+  | 'usaha'
   | 'tantangan'
   | 'jurnal'
   | 'kajian_eo'
@@ -58,6 +61,9 @@ export interface UserPreferences {
   seededStarterRoutines: boolean;
   pinnedModuleIds?: ModuleId[];
   devUnlockAll?: boolean;
+  lowEnergyMode?: boolean;
+  hideBalances?: boolean;
+  arabicFontScale?: ArabicFontScale;
   updatedAt: number;
 }
 
@@ -331,6 +337,8 @@ export interface WellnessLog extends BaseEntity {
   sleepHours: number | null;
   mood: MoodLevel | null;
   gratitudeNote: string | null;
+  fatigueNote?: string | null;
+  tomorrowPrayer?: string | null;
 }
 
 export type ReadingCategory =
@@ -361,4 +369,102 @@ export interface AnnualGoal extends BaseEntity {
   progressPercent: number; // 0..100
   isCompleted: boolean;
   notes: string | null;
+}
+
+/* =========================================================
+   POLISH EXPANSION: DZIKIR/QURAN, MEAL PLAN, USAHA/ARISAN, KAJIAN
+   ========================================================= */
+
+export interface DzikirDailyLog extends BaseEntity {
+  dateKey: string; // YYYY-MM-DD
+  tasbihCount: number;
+  completedIds: string[]; // e.g. ['pagi-1', 'petang-2']
+}
+
+export interface KhatamPlan extends BaseEntity {
+  title: string;
+  targetDays: number;
+  totalPages: number; // standard Mushaf Madinah = 604
+  pagesRead: number;
+  startDate: string; // YYYY-MM-DD
+  isActive: boolean;
+}
+
+export interface HafalanItem extends BaseEntity {
+  surahName: string;
+  ayahRange: string; // e.g. "1-30"
+  status: 'menghafal' | 'lancar' | 'perlu_ulang';
+  lastReviewedDate: string; // YYYY-MM-DD
+  reviewCount: number;
+}
+
+export type MealSlot = 'pagi' | 'siang' | 'malam' | 'bekal';
+
+export interface MealPlanEntry extends BaseEntity {
+  dateKey: string; // YYYY-MM-DD
+  slot: MealSlot;
+  dishName: string;
+  ingredients: string[];
+  notes: string | null;
+}
+
+export interface ShoppingItem extends BaseEntity {
+  name: string;
+  quantityLabel: string;
+  estimatedPrice: number;
+  checked: boolean;
+  source: 'manual' | 'meal_plan' | 'pantry';
+}
+
+export type BusinessEntryType = 'sale' | 'cost';
+
+export interface BusinessEntry extends BaseEntity {
+  type: BusinessEntryType;
+  dateKey: string; // YYYY-MM-DD
+  amount: number;
+  title: string;
+  note: string | null;
+}
+
+export type BusinessOrderStatus = 'belum_bayar' | 'dp' | 'lunas';
+
+export interface BusinessOrder extends BaseEntity {
+  customerName: string;
+  itemSummary: string;
+  totalAmount: number;
+  paidAmount: number;
+  dueDate: string | null;
+  status: BusinessOrderStatus;
+}
+
+export interface ArisanMember {
+  id: string;
+  name: string;
+  paidCurrentRound: boolean;
+  hasWon: boolean;
+}
+
+export interface ArisanGroup extends BaseEntity {
+  name: string;
+  kind: 'arisan' | 'patungan';
+  contributionAmount: number;
+  currentRound: number;
+  currentWinnerName: string | null;
+  members: ArisanMember[];
+  notes: string | null;
+}
+
+export interface KajianActionPoint {
+  id: string;
+  text: string;
+  convertedTo: 'task' | 'routine' | null;
+}
+
+export interface KajianNote extends BaseEntity {
+  title: string;
+  speaker: string;
+  dateKey: string; // YYYY-MM-DD
+  topic: string;
+  summary: string;
+  actionPoints: KajianActionPoint[];
 }

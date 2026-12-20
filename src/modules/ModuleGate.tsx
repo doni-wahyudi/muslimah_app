@@ -10,6 +10,7 @@ import { useUiStore } from '@/stores/useUiStore';
 import { formatRupiah } from '@/utils/currency';
 import { assetUrl } from '@/utils/asset';
 import { getModuleById } from './registry';
+import { MODULE_TONE_STYLES } from './moduleTones';
 import { useModules } from './useModules';
 import { simulatePurchaseModule } from './entitlementService';
 import { ModuleIcon } from './ModuleIcon';
@@ -95,15 +96,22 @@ export function ModuleGate({ moduleId, children }: ModuleGateProps) {
     );
   }
 
+  const toneStyle = MODULE_TONE_STYLES[mod.tileTone];
+
   return (
     <div>
       {/* Dedicated Module Context Bar (visible on sm+ where mobile header is hidden) */}
-      <div className="mb-4 hidden flex-wrap items-center justify-between gap-2 rounded-[var(--r-btn)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 sm:flex">
+      <div
+        className={[
+          'mb-4 hidden flex-wrap items-center justify-between gap-2 rounded-[var(--r-btn)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 shadow-[var(--shadow-card)] sm:flex',
+          toneStyle.barAccent
+        ].join(' ')}
+      >
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--r-tag)] border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--r-tag)] border border-[var(--border-soft)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Beranda</span>
@@ -112,9 +120,14 @@ export function ModuleGate({ moduleId, children }: ModuleGateProps) {
             type="button"
             onClick={openModuleSwitcher}
             aria-label={`Modul aktif ${mod.name}. Ketuk untuk pindah ke modul lain`}
-            className="inline-flex min-h-[40px] items-center gap-2.5 rounded-[var(--r-input)] border border-transparent bg-transparent px-2 py-1 text-left transition-colors hover:border-[var(--border-control)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex min-h-[40px] items-center gap-2.5 rounded-[var(--r-input)] border border-transparent bg-transparent px-2 py-1 text-left transition-colors hover:border-[var(--border-soft)] hover:bg-[var(--bg-subtle)]"
           >
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent-soft)] text-[var(--accent)]">
+            <span
+              className={[
+                'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px]',
+                toneStyle.badge
+              ].join(' ')}
+            >
               <ModuleIcon iconKey={mod.iconKey} size={18} />
             </span>
             <span className="text-sm font-bold text-[var(--ink-primary)]">{mod.name}</span>
@@ -131,7 +144,7 @@ export function ModuleGate({ moduleId, children }: ModuleGateProps) {
           <button
             type="button"
             onClick={() => navigate('/modul')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--r-tag)] border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--r-tag)] border border-[var(--border-soft)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
           >
             <SquaresFour size={15} aria-hidden="true" />
             <span>Katalog</span>

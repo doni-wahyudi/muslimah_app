@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, ArrowRight, Timer } from '@phosphor-icons/react';
+import { Plus, ArrowRight, Timer, Eye, EyeSlash, Heart } from '@phosphor-icons/react';
 import { HaidCrescentLeafIcon, MihrabArchIcon } from '@/components/icons/SafaIcons';
 import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
 import { EditorialIllustration } from '@/components/ui/EditorialIllustration';
@@ -16,8 +16,11 @@ import { useUiStore } from '@/stores/useUiStore';
 import { assetUrl } from '@/utils/asset';
 import { calculateDailyPrayers } from '@/utils/prayer';
 import { formatDateIndo, formatDateShortIndo, formatHijriIndo, toDateKey } from '@/utils/date';
-import { formatRupiah } from '@/utils/currency';
-import { getActiveHaidCycle, toggleHaidMode } from '@/features/rencana/haidService';
+import { formatRupiahDiscreet } from '@/utils/currency';
+import { getTimeOfDayMood } from '@/utils/timeOfDay';
+import { getActiveHaidCycle, getHaidFiqhInsight, MANDI_WAJIB_STEPS, toggleHaidMode } from '@/features/rencana/haidService';
+import { getSunnahFastReminder } from '@/utils/sunnahFast';
+import { ModalSheet } from '@/components/ui/ModalSheet';
 import {
   calculateCategoryBudgets,
   calculateWalletBalance,
@@ -32,8 +35,12 @@ export function BerandaPage() {
   const navigate = useNavigate();
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
   const pushToast = useUiStore((s) => s.pushToast);
+  const hideBalances = useUiStore((s) => s.hideBalances);
+  const setHideBalances = useUiStore((s) => s.setHideBalances);
 
   const [now, setNow] = useState(() => new Date());
+  const [mandiGuideOpen, setMandiGuideOpen] = useState(false);
+  const [lastCycleDays, setLastCycleDays] = useState<number | null>(null);
   const todayKey = toDateKey(now);
 
   useEffect(() => {
@@ -125,6 +132,9 @@ export function BerandaPage() {
 
   const activeHaid = getActiveHaidCycle(haidCycles);
   const haidActive = Boolean(activeHaid);
+  const haidInsight = getHaidFiqhInsight(activeHaid, haidCycles, todayKey);
+  const lowEnergyMode = Boolean(activePrefs.lowEnergyMode);
+  const sunnahFast = getSunnahFastReminder(todayKey, haidActive);
 
   const completedRoutineIds = new Set(
     todayLogs.filter((l) => l.completed).map((l) => l.routineId)
@@ -135,7 +145,7 @@ export function BerandaPage() {
 
   const prioritizedTasks = [...todayTasks]
     .sort((a, b) => Number(b.isPriority) - Number(a.isPriority) || a.createdAt - b.createdAt)
-    .slice(0, 3);
+    .slice(0, lowEnergyMode ? 1 : 3);
   const priorityDoneCount = prioritizedTasks.filter((t) => t.completed).length;
 
   const focusMinutesToday = (todayFocus ?? []).reduce((sum, s) => sum + s.durationMinutes, 0);
@@ -178,11 +188,38 @@ export function BerandaPage() {
     if (res.active) {
       pushToast('Mode Haid aktif. Rutinitas sholat dan puasa dijeda dengan tenang.', 'success');
     } else {
+      setLastCycleDays(res.durationDays ?? 1);
+      setMandiGuideOpen(true);
       pushToast(
         `Mode Haid selesai (${res.durationDays ?? 1} hari tercatat di riwayat).`,
         'success'
       );
     }
+  };
+
+  const handleToggleLowEnergy = async () => {
+    const next = !lowEnergyMode;
+    await db.preferences.update('profile', {
+      lowEnergyMode: next,
+      updatedAt: Date.now()
+    });
+    pushToast(
+      next
+        ? 'Mode Hari Berat aktif. Fokuskan pada ibadah wajib dan 1 langkah ringan saja.'
+        : 'Mode Hari Berat dinonaktifkan. Daftar penuh ditampilkan kembali.'
+    );
+  };
+
+  const handleToggleHideBalances = async () => {
+    const next = !hideBalances;
+    setHideBalances(next);
+    await db.preferences.update('profile', {
+      hideBalances: next,
+      updatedAt: Date.now()
+    });
+    pushToast(
+      next ? 'Nominal keuangan disembunyikan untuk privasi.' : 'Nominal keuangan ditampilkan kembali.'
+    );
   };
 
   const handleToggleTask = async (taskId: string, nextCompleted: boolean) => {
@@ -194,47 +231,73 @@ export function BerandaPage() {
   };
 
   const hijriStr = formatHijriIndo(now);
+  const todMood = getTimeOfDayMood(now);
 
   return (
     <div className="safa-page-enter">
-      {/* Header Greeting & Mode Haid Switch */}
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      {/* Header Greeting & Comfort Switches */}
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2.5">
         <div>
           <h1 className="safa-h1">Assalamu&apos;alaikum, {activePrefs.displayName}</h1>
-          <p className="mb-0 mt-1 text-[0.84rem] text-[var(--ink-muted)]">
+          <p className="mb-0 mt-0.5 text-[0.82rem] text-[var(--ink-muted)]">
             {formatDateIndo(now)}
             {hijriStr ? ` \u00B7 ${hijriStr}` : ''}
+            {` \u00B7 ${todMood.greetingLabel}`}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleToggleHaid}
-          aria-pressed={haidActive}
-          className={[
-            'inline-flex min-h-[44px] items-center gap-2 rounded-[var(--r-btn)] border px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors',
-            haidActive
-              ? 'border-[var(--sage)] bg-[var(--sage-soft)] text-[var(--sage)]'
-              : 'border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]'
-          ].join(' ')}
-        >
-          <HaidCrescentLeafIcon size={18} />
-          <span>{haidActive ? 'Mode Haid: Aktif' : 'Mode Haid: Nonaktif'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleToggleHaid}
+            aria-pressed={haidActive}
+            className={[
+              'inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--r-btn)] border px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors',
+              haidActive
+                ? 'border-[var(--sage)] bg-[var(--sage-soft)] text-[var(--sage)]'
+                : 'border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+            ].join(' ')}
+          >
+            <HaidCrescentLeafIcon size={17} />
+            <span>{haidActive ? 'Mode Haid: Aktif' : 'Mode Haid: Nonaktif'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleToggleLowEnergy()}
+            aria-pressed={lowEnergyMode}
+            className={[
+              'inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--r-btn)] border px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors',
+              lowEnergyMode
+                ? 'border-[var(--calm)] bg-[var(--calm-soft)] text-[var(--calm)]'
+                : 'border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+            ].join(' ')}
+          >
+            <Heart size={16} weight={lowEnergyMode ? 'duotone' : 'regular'} aria-hidden="true" />
+            <span>{lowEnergyMode ? 'Mode Hari Berat: Aktif' : 'Hari Berat?'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Identity Motif: Mihrab Arch Prayer Card + Morning Journal Illustration */}
-      <MihrabCard className="mb-4">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.4fr)_190px] md:items-center">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--r-btn)] border border-[var(--border-hairline)] bg-[var(--bg-arch)] px-3.5 py-3">
-              <div>
-                <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[var(--ink-muted)]">
-                  <MihrabArchIcon size={16} className="text-[var(--accent)]" />
-                  <span>Waktu sholat berikutnya ({activePrefs.cityName}, Kemenag)</span>
+      {/* Identity Motif: Compact Above-the-Fold Mihrab Prayer Card + Time-of-Day Ambient Wash */}
+      <MihrabCard className="mb-3.5 px-4 pb-4 pt-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_88px] items-center gap-3 md:grid-cols-[minmax(0,1.45fr)_172px]">
+          <div className="min-w-0">
+            <div
+              className={[
+                'flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-btn)] border border-[var(--border-hairline)] px-3 py-2.5',
+                todMood.washClass
+              ].join(' ')}
+            >
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                  <MihrabArchIcon size={15} className="shrink-0 text-[var(--accent)]" />
+                  <span className="truncate">
+                    Waktu sholat berikutnya ({activePrefs.cityName})
+                  </span>
                 </span>
-                <div className="mt-0.5 flex items-baseline gap-2.5">
-                  <span className="font-display tabular text-[1.45rem] font-semibold">
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
+                  <span className="font-display tabular text-[1.32rem] font-semibold leading-tight sm:text-[1.45rem]">
                     {prayerSchedule.nextPrayer.label} {prayerSchedule.nextPrayer.formatted}
                   </span>
                   {prayerSchedule.nextPrayer.isTomorrow && (
@@ -247,13 +310,13 @@ export function BerandaPage() {
 
             <div
               aria-label="Jadwal 5 waktu sholat hari ini"
-              className="mt-3 grid grid-cols-5 gap-1.5"
+              className="mt-2.5 hidden grid-cols-5 gap-1.5 sm:grid"
             >
               {prayerSchedule.slots.map((slot) => (
                 <div
                   key={slot.id}
                   className={[
-                    'rounded-[var(--r-input)] border px-1 py-2 text-center',
+                    'rounded-[var(--r-input)] border px-1 py-1.5 text-center',
                     slot.isNext
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                       : 'border-transparent bg-[var(--bg-canvas)]'
@@ -269,7 +332,7 @@ export function BerandaPage() {
                   >
                     {slot.label}
                   </span>
-                  <span className="tabular mt-0.5 block text-[0.84rem] font-semibold">
+                  <span className="tabular mt-0.5 block text-[0.82rem] font-semibold">
                     {slot.formatted}
                   </span>
                 </div>
@@ -284,18 +347,96 @@ export function BerandaPage() {
             height={799}
             priority
             ambientMotion
-            className="mx-auto w-full max-w-[168px] md:max-w-[185px]"
+            className="mx-auto w-full max-w-[84px] md:max-w-[168px]"
           />
         </div>
 
-        {haidActive && (
-          <div
-            role="status"
-            className="mt-3 rounded-[var(--r-btn)] border border-[var(--sage)] bg-[var(--sage-soft)] px-3.5 py-3 text-sm text-[var(--ink-primary)]"
-          >
-            <strong className="text-[var(--sage)]">Mode Haid aktif.</strong> Rutinitas sholat dan
-            puasa hari ini dijeda tanpa memutus capaian pekanan. Amalan pengganti berupa dzikir dan
-            menyimak kajian tersedia di halaman Rencana.
+        {/* Mobile 5-slot prayer strip below compact hero row */}
+        <div
+          aria-label="Jadwal 5 waktu sholat hari ini (ponsel)"
+          className="mt-2.5 grid grid-cols-5 gap-1 sm:hidden"
+        >
+          {prayerSchedule.slots.map((slot) => (
+            <div
+              key={slot.id}
+              className={[
+                'rounded-[var(--r-input)] border px-0.5 py-1.5 text-center',
+                slot.isNext
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                  : 'border-transparent bg-[var(--bg-canvas)]'
+              ].join(' ')}
+            >
+              <span
+                className={[
+                  'block text-[0.7rem]',
+                  slot.isNext
+                    ? 'font-bold text-[var(--accent)]'
+                    : 'font-medium text-[var(--ink-muted)]'
+                ].join(' ')}
+              >
+                {slot.label}
+              </span>
+              <span className="tabular mt-0.5 block text-[0.78rem] font-semibold">
+                {slot.formatted}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Unified compact contextual status strip (Haid / Puasa Sunnah / Mode Hari Berat) */}
+        {(haidInsight || sunnahFast || lowEnergyMode) && (
+          <div className="mt-2.5 space-y-2 border-t border-[var(--border-hairline)] pt-2.5">
+            {haidInsight && (
+              <div
+                role="status"
+                className={[
+                  'rounded-[var(--r-input)] border px-3 py-2 text-xs leading-relaxed text-[var(--ink-primary)] sm:text-sm',
+                  haidInsight.exceedsMaxHaidDays
+                    ? 'border-[var(--warning)] bg-[var(--warning-soft)]'
+                    : 'border-[var(--sage)]/40 bg-[var(--sage-soft)]'
+                ].join(' ')}
+              >
+                <strong
+                  className={
+                    haidInsight.exceedsMaxHaidDays ? 'text-[var(--warning)]' : 'text-[var(--sage)]'
+                  }
+                >
+                  {haidInsight.statusHeadline}.
+                </strong>{' '}
+                {haidInsight.guidanceText}
+              </div>
+            )}
+
+            {sunnahFast && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-input)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs sm:text-sm"
+              >
+                <div>
+                  <strong className="text-[var(--sage)]">
+                    {sunnahFast.isTomorrow ? 'Pengingat Esok: ' : 'Sunnah Hari Ini: '}
+                    {sunnahFast.name}
+                  </strong>
+                  <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
+                    {sunnahFast.note}
+                  </span>
+                </div>
+                <Button variant="ghost" onClick={() => navigate('/ibadah?tab=doa')}>
+                  Buka Doa &amp; Dzikir
+                </Button>
+              </div>
+            )}
+
+            {lowEnergyMode && (
+              <div
+                role="status"
+                className="rounded-[var(--r-input)] border border-[var(--calm)]/40 bg-[var(--calm-soft)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-primary)] sm:text-sm"
+              >
+                <strong className="text-[var(--calm)]">Mode Hari Berat aktif.</strong> Tidak apa-apa
+                melambat hari ini. Safa menyederhanakan tampilan menjadi 1 prioritas utama dan ibadah
+                pokok agar Anda bisa bernapas lebih lega.
+              </div>
+            )}
           </div>
         )}
       </MihrabCard>
@@ -378,22 +519,42 @@ export function BerandaPage() {
                 <h2 className="font-display m-0 text-[1.08rem] font-semibold">Denyut Keuangan</h2>
                 <span className="text-xs text-[var(--ink-muted)]">{activeCycle.label}</span>
               </div>
-              <Button variant="ghost" onClick={() => navigate('/keuangan')}>
-                Buka Keuangan
-              </Button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void handleToggleHideBalances()}
+                  aria-pressed={hideBalances}
+                  aria-label={
+                    hideBalances ? 'Tampilkan nominal saldo' : 'Sembunyikan nominal saldo'
+                  }
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-canvas)] text-[var(--ink-muted)] hover:border-[var(--border-control)] hover:text-[var(--ink-primary)]"
+                >
+                  {hideBalances ? (
+                    <EyeSlash size={18} aria-hidden="true" />
+                  ) : (
+                    <Eye size={18} aria-hidden="true" />
+                  )}
+                </button>
+                <Button variant="ghost" onClick={() => navigate('/keuangan')}>
+                  Buka Keuangan
+                </Button>
+              </div>
             </div>
 
             <span className="block text-xs text-[var(--ink-muted)]">
               Total saldo seluruh dompet
             </span>
-            <p className="safa-figure mb-2 mt-0.5">{formatRupiah(totalBalance)}</p>
+            <p className="safa-figure mb-2 mt-0.5">
+              {formatRupiahDiscreet(totalBalance, hideBalances)}
+            </p>
 
             {totalBudgetLimit > 0 ? (
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="tabular text-xs text-[var(--ink-muted)]">
-                    Anggaran terpakai {budgetPct}% ({formatRupiah(totalBudgetSpent)} /{' '}
-                    {formatRupiah(totalBudgetLimit)})
+                    Anggaran terpakai {budgetPct}% (
+                    {formatRupiahDiscreet(totalBudgetSpent, hideBalances)} /{' '}
+                    {formatRupiahDiscreet(totalBudgetLimit, hideBalances)})
                   </span>
                   <StatusTag tone={budgetTone}>{budgetStatusLabel}</StatusTag>
                 </div>
@@ -416,8 +577,9 @@ export function BerandaPage() {
               </div>
             ) : (
               <p className="tabular mb-3 mt-0 text-xs text-[var(--ink-muted)]">
-                Pengeluaran siklus ini: <strong>{formatRupiah(cycleOutflow)}</strong>. Atur batas
-                pos anggaran di halaman Keuangan untuk memantau persentase pemakaian.
+                Pengeluaran siklus ini:{' '}
+                <strong>{formatRupiahDiscreet(cycleOutflow, hideBalances)}</strong>. Atur batas pos
+                anggaran di halaman Keuangan untuk memantau persentase pemakaian.
               </p>
             )}
 
@@ -489,7 +651,7 @@ export function BerandaPage() {
                     <div>
                       <span className="block text-sm font-medium">{item.bill.name}</span>
                       <span className="tabular text-xs text-[var(--ink-muted)]">
-                        {formatRupiah(item.bill.amount)} &middot;{' '}
+                        {formatRupiahDiscreet(item.bill.amount, hideBalances)} &middot;{' '}
                         {formatDateShortIndo(item.dueDateKey)}
                       </span>
                     </div>
@@ -540,6 +702,37 @@ export function BerandaPage() {
           )}
         </div>
       </div>
+
+      {/* Panduan Ringkas Mandi Wajib saat Mode Haid berakhir */}
+      <ModalSheet
+        open={mandiGuideOpen}
+        onClose={() => setMandiGuideOpen(false)}
+        title="Alhamdulillah, Masa Haid Selesai"
+      >
+        <p className="mt-0 text-sm text-[var(--ink-muted)]">
+          Siklus selama <strong>{lastCycleDays ?? 1} hari</strong> telah tersimpan pribadi di
+          perangkat Anda. Berikut panduan ringkas mandi wajib (ghusl):
+        </p>
+        <ol className="mb-4 space-y-2 pl-5 text-sm text-[var(--ink-primary)]">
+          {MANDI_WAJIB_STEPS.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => setMandiGuideOpen(false)}>
+            Tutup Panduan
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setMandiGuideOpen(false);
+              navigate('/tantangan?tab=qadha');
+            }}
+          >
+            Cek Catatan Qadha Puasa
+          </Button>
+        </div>
+      </ModalSheet>
     </div>
   );
 }

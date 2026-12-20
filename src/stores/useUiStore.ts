@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ThemeMode, TransactionType } from '@/db/types';
+import type { ArabicFontScale, ThemeMode, TransactionType } from '@/db/types';
 
 export interface ToastMessage {
   id: string;
@@ -26,6 +26,12 @@ interface FocusTimerState {
 interface UiState {
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
+
+  hideBalances: boolean;
+  setHideBalances: (hidden: boolean) => void;
+
+  arabicFontScale: ArabicFontScale;
+  setArabicFontScale: (scale: ArabicFontScale) => void;
 
   quickAddOpen: boolean;
   quickAddTab: QuickAddTab;
@@ -74,6 +80,12 @@ export const useUiStore = create<UiState>((set, get) => ({
     }
     set({ theme });
   },
+
+  hideBalances: false,
+  setHideBalances: (hideBalances) => set({ hideBalances }),
+
+  arabicFontScale: 'md',
+  setArabicFontScale: (arabicFontScale) => set({ arabicFontScale }),
 
   quickAddOpen: false,
   quickAddTab: 'transaksi',

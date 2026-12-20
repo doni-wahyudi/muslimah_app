@@ -20,6 +20,7 @@ import { EmptyState, LoadingSkeleton } from '@/components/ui/StateViews';
 import { useUiStore } from '@/stores/useUiStore';
 import { createId } from '@/utils/id';
 import { formatDateShortIndo, toDateKey } from '@/utils/date';
+import { KajianNotesTab } from './KajianNotesTab';
 
 const MOODS: Array<{ id: MoodLevel; label: string }> = [
   { id: 'tenang', label: 'Tenang' },
@@ -48,7 +49,10 @@ const GOAL_AREAS: Array<{ id: AnnualGoalArea; label: string }> = [
 export function KesejahteraanBacaanPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
-  const activeTab = rawTab === 'bacaan' || rawTab === 'tahunan' ? rawTab : 'kesejahteraan';
+  const activeTab =
+    rawTab === 'kajian' || rawTab === 'bacaan' || rawTab === 'tahunan'
+      ? rawTab
+      : 'kesejahteraan';
 
   const pushToast = useUiStore((s) => s.pushToast);
   const todayKey = toDateKey();
@@ -57,9 +61,11 @@ export function KesejahteraanBacaanPage() {
   const [bookModalOpen, setBookModalOpen] = useState(false);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
 
-  // Wellness local inputs
+  // Wellness + Muhasabah local inputs
   const [sleepDraft, setSleepDraft] = useState('');
   const [gratitudeDraft, setGratitudeDraft] = useState('');
+  const [fatigueDraft, setFatigueDraft] = useState('');
+  const [prayerDraft, setPrayerDraft] = useState('');
 
   // Book form
   const [bTitle, setBTitle] = useState('');
@@ -95,6 +101,8 @@ export function KesejahteraanBacaanPage() {
       sleepHours: number | null;
       mood: MoodLevel | null;
       gratitudeNote: string | null;
+      fatigueNote: string | null;
+      tomorrowPrayer: string | null;
     }>
   ) => {
     const now = Date.now();
@@ -113,6 +121,8 @@ export function KesejahteraanBacaanPage() {
         sleepHours: patch.sleepHours ?? null,
         mood: patch.mood ?? null,
         gratitudeNote: patch.gratitudeNote ?? null,
+        fatigueNote: patch.fatigueNote ?? null,
+        tomorrowPrayer: patch.tomorrowPrayer ?? null,
         createdAt: now,
         updatedAt: now,
         deletedAt: null,
@@ -126,9 +136,11 @@ export function KesejahteraanBacaanPage() {
     const parsedSleep = sleepDraft.trim() ? Number(sleepDraft) : todayWellness?.sleepHours ?? null;
     await upsertTodayWellness({
       sleepHours: parsedSleep && Number.isFinite(parsedSleep) ? parsedSleep : null,
-      gratitudeNote: gratitudeDraft.trim() || todayWellness?.gratitudeNote || null
+      gratitudeNote: gratitudeDraft.trim() || todayWellness?.gratitudeNote || null,
+      fatigueNote: fatigueDraft.trim() || todayWellness?.fatigueNote || null,
+      tomorrowPrayer: prayerDraft.trim() || todayWellness?.tomorrowPrayer || null
     });
-    pushToast('Catatan kesejahteraan hari ini disimpan.', 'success');
+    pushToast('Muhasabah dan catatan kesejahteraan hari ini disimpan.', 'success');
   };
 
   const handleAddBook = async (e: FormEvent) => {
@@ -212,17 +224,23 @@ export function KesejahteraanBacaanPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="safa-h1">Kesejahteraan, Bacaan &amp; Target</h1>
+        <h1 className="safa-h1">Jurnal, Kajian &amp; Bacaan</h1>
         <p className="mb-0 mt-1 text-[0.84rem] text-[var(--ink-muted)]">
-          Rawat kesehatan harian, catat perjalanan membaca, dan jaga arah tahun {currentYear}
+          Muhasabah malam, catatan kajian yang terhubung ke Rencana, daftar kitab, dan target{' '}
+          {currentYear}
         </p>
       </div>
 
-      {/* Sub-tabs (hidden on mobile because BottomNav becomes Jurnal's own menu) */}
-      <div role="tablist" aria-label="Pilih tab jurnal" className="hidden gap-2 overflow-x-auto pb-1 sm:flex">
+      {/* Tablet-only sub-tabs (Mobile uses BottomNav; Desktop lg+ uses SideNav) */}
+      <div
+        role="tablist"
+        aria-label="Pilih tab jurnal"
+        className="hidden gap-2 overflow-x-auto pb-1 sm:flex lg:hidden"
+      >
         {(
           [
-            { id: 'kesejahteraan', label: 'Kesejahteraan' },
+            { id: 'kesejahteraan', label: 'Muhasabah & Sehat' },
+            { id: 'kajian', label: 'Catatan Kajian' },
             { id: 'bacaan', label: 'Daftar Bacaan' },
             { id: 'tahunan', label: `Target ${currentYear}` }
           ] as const
@@ -237,7 +255,7 @@ export function KesejahteraanBacaanPage() {
               'min-h-[44px] shrink-0 rounded-[var(--r-input)] border px-3.5 py-2 text-sm font-semibold',
               activeTab === tab.id
                 ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                : 'border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
+                : 'border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
             ].join(' ')}
           >
             {tab.label}
@@ -330,7 +348,7 @@ export function KesejahteraanBacaanPage() {
                 />
               </FormField>
 
-              <FormField id="gratitude-note" label="Satu hal yang disyukuri hari ini">
+              <FormField id="gratitude-note" label="1. Satu hal yang disyukuri hari ini">
                 <input
                   id="gratitude-note"
                   type="text"
@@ -341,8 +359,30 @@ export function KesejahteraanBacaanPage() {
                 />
               </FormField>
 
+              <FormField id="fatigue-note" label="2. Apa yang membuat lelah hari ini? (Muhasabah)">
+                <input
+                  id="fatigue-note"
+                  type="text"
+                  className={INPUT_CLASS}
+                  value={fatigueDraft || todayWellness?.fatigueNote || ''}
+                  onChange={(e) => setFatigueDraft(e.target.value)}
+                  placeholder="Tuliskan dengan jujur agar hati lebih lapang..."
+                />
+              </FormField>
+
+              <FormField id="tomorrow-prayer" label="3. Satu doa atau harapan untuk esok">
+                <input
+                  id="tomorrow-prayer"
+                  type="text"
+                  className={INPUT_CLASS}
+                  value={prayerDraft || todayWellness?.tomorrowPrayer || ''}
+                  onChange={(e) => setPrayerDraft(e.target.value)}
+                  placeholder="Ya Allah, mudahkanlah esok untuk..."
+                />
+              </FormField>
+
               <Button type="submit" fullWidth>
-                Simpan Catatan Hari Ini
+                Simpan Muhasabah Hari Ini
               </Button>
             </form>
           </PaperCard>
@@ -370,7 +410,12 @@ export function KesejahteraanBacaanPage() {
                     </div>
                     {log.gratitudeNote && (
                       <p className="mb-0 mt-1 text-xs text-[var(--ink-muted)]">
-                        {log.gratitudeNote}
+                        Syukur: {log.gratitudeNote}
+                      </p>
+                    )}
+                    {log.tomorrowPrayer && (
+                      <p className="mb-0 mt-0.5 text-xs text-[var(--sage)]">
+                        Doa esok: {log.tomorrowPrayer}
                       </p>
                     )}
                   </li>
@@ -380,6 +425,8 @@ export function KesejahteraanBacaanPage() {
           </PaperCard>
         </div>
       )}
+
+      {activeTab === 'kajian' && <KajianNotesTab />}
 
       {activeTab === 'bacaan' && (
         <PaperCard>

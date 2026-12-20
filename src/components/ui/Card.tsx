@@ -8,7 +8,7 @@ export function PaperCard({ children, className = '', ...rest }: CardProps) {
   return (
     <div
       className={[
-        'rounded-[var(--r-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-[18px]',
+        'rounded-[var(--r-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-[18px] shadow-[var(--shadow-card)]',
         className
       ]
         .filter(Boolean)
@@ -27,7 +27,7 @@ export function MihrabCard({ children, className = '', ...rest }: CardProps) {
   return (
     <div
       className={[
-        'relative overflow-hidden rounded-t-[26px] rounded-b-[var(--r-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-[18px] pb-[18px] pt-5',
+        'relative overflow-hidden rounded-t-[26px] rounded-b-[var(--r-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-[18px] pb-[18px] pt-5 shadow-[var(--shadow-card)]',
         className
       ]
         .filter(Boolean)

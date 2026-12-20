@@ -20,6 +20,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   seededStarterRoutines: false,
   pinnedModuleIds: DEFAULT_PINNED_MODULES,
   devUnlockAll: true,
+  hideBalances: false,
+  arabicFontScale: 'md',
   updatedAt: Date.now()
 };
 

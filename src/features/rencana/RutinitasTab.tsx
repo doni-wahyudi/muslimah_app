@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Minus, Plus, Trash, Flame } from '@phosphor-icons/react';
 import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
@@ -14,13 +15,15 @@ import { useUiStore } from '@/stores/useUiStore';
 import { toDateKey } from '@/utils/date';
 import { createId } from '@/utils/id';
 import { assetUrl } from '@/utils/asset';
-import { calculateRoutineStreak, getActiveHaidCycle } from './haidService';
+import { calculateRoutineStreak, getActiveHaidCycle, getHaidFiqhInsight } from './haidService';
 
 export function RutinitasTab() {
+  const navigate = useNavigate();
   const todayKey = toDateKey();
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
   const pushToast = useUiStore((s) => s.pushToast);
 
+  const prefs = useLiveQuery(() => db.preferences.get('profile'));
   const routines = useLiveQuery(() =>
     db.dailyRoutines
       .filter((r) => r.deletedAt === null && r.isActive)
@@ -39,6 +42,11 @@ export function RutinitasTab() {
 
   const activeHaid = getActiveHaidCycle(haidCycles);
   const haidActive = Boolean(activeHaid);
+  const haidInsight = getHaidFiqhInsight(activeHaid, haidCycles, todayKey);
+  const lowEnergyMode = Boolean(prefs?.lowEnergyMode);
+  const visibleRoutines = lowEnergyMode
+    ? routines.filter((r) => r.isPrayerOrFast)
+    : routines;
 
   if (routines.length === 0) {
     return (
@@ -137,20 +145,30 @@ export function RutinitasTab() {
 
   return (
     <div className="safa-page-enter space-y-4">
-      {haidActive && (
+      {haidInsight && (
         <div
           role="status"
-          className="grid grid-cols-1 items-center gap-3 rounded-[var(--r-card)] border border-[var(--sage)] bg-[var(--sage-soft)] p-4 text-sm text-[var(--ink-primary)] sm:grid-cols-[minmax(0,1fr)_160px]"
+          className={[
+            'grid grid-cols-1 items-center gap-3 rounded-[var(--r-card)] border p-4 text-sm text-[var(--ink-primary)] sm:grid-cols-[minmax(0,1fr)_160px]',
+            haidInsight.exceedsMaxHaidDays
+              ? 'border-[var(--warning)] bg-[var(--warning-soft)]'
+              : 'border-[var(--sage)] bg-[var(--sage-soft)]'
+          ].join(' ')}
         >
           <div>
-            <strong className="inline-flex items-center gap-1.5 text-[var(--sage)]">
+            <strong
+              className={[
+                'inline-flex items-center gap-1.5',
+                haidInsight.exceedsMaxHaidDays ? 'text-[var(--warning)]' : 'text-[var(--sage)]'
+              ].join(' ')}
+            >
               <TasbihIcon size={17} />
-              <span>Mode Haid sedang aktif.</span>
+              <span>{haidInsight.statusHeadline}</span>
             </strong>
-            <p className="mb-0 mt-1">
-              Item ibadah sholat dan puasa otomatis menampilkan amalan pengganti berupa dzikir dan
-              tadabbur audio tanpa memutus catatan konsistensi (streak) Anda.
-            </p>
+            <p className="mb-2 mt-1">{haidInsight.guidanceText}</p>
+            <Button variant="secondary" onClick={() => navigate('/ibadah')}>
+              Buka Bacaan Dzikir &amp; Doa
+            </Button>
           </div>
           <EditorialIllustration
             src={assetUrl('illustrations/rencana-ibadah.webp')}
@@ -162,9 +180,19 @@ export function RutinitasTab() {
         </div>
       )}
 
+      {lowEnergyMode && (
+        <div
+          role="status"
+          className="rounded-[var(--r-btn)] border border-[var(--calm)]/40 bg-[var(--calm-soft)] px-4 py-3 text-sm"
+        >
+          <strong className="text-[var(--calm)]">Mode Hari Berat aktif.</strong> Hanya rutinitas
+          ibadah pokok yang ditampilkan agar Anda tidak terbebani hari ini.
+        </div>
+      )}
+
       <PaperCard>
         {ROUTINE_ZONES.map((zone) => {
-          const items = routines.filter((r) => r.zone === zone.id);
+          const items = visibleRoutines.filter((r) => r.zone === zone.id);
           if (items.length === 0) return null;
           const zoneDone = items.filter((r) => todayLogMap.get(r.id)?.completed).length;
 

@@ -17,7 +17,7 @@ import { ModalSheet } from '@/components/ui/ModalSheet';
 import { FormField, INPUT_CLASS } from '@/components/ui/FormField';
 import { EmptyState } from '@/components/ui/StateViews';
 import { useUiStore } from '@/stores/useUiStore';
-import { formatRupiah, parseRupiahInput } from '@/utils/currency';
+import { formatRupiah, formatRupiahDiscreet, parseRupiahInput } from '@/utils/currency';
 import { formatDateShortIndo, toDateKey } from '@/utils/date';
 import { createId } from '@/utils/id';
 import {
@@ -50,6 +50,7 @@ export function RingkasanTab({
 }: RingkasanTabProps) {
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
   const pushToast = useUiStore((s) => s.pushToast);
+  const hideBalances = useUiStore((s) => s.hideBalances);
 
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [draftLimits, setDraftLimits] = useState<Record<string, string>>({});
@@ -146,13 +147,15 @@ export function RingkasanTab({
           <span className="text-[0.8125rem] text-[var(--ink-muted)]">
             Total saldo seluruh dompet ({wallets.length} akun)
           </span>
-          <p className="safa-figure mb-3 mt-1">{formatRupiah(totalBalance)}</p>
+          <p className="safa-figure mb-3 mt-1">
+            {formatRupiahDiscreet(totalBalance, hideBalances)}
+          </p>
 
           <div className="grid grid-cols-2 gap-2.5 border-t border-[var(--border-hairline)] pt-3">
             <div className="rounded-[var(--r-input)] bg-[var(--bg-canvas)] px-3 py-2.5">
               <span className="block text-xs text-[var(--ink-muted)]">Pemasukan siklus ini</span>
               <span className="tabular mt-0.5 block text-base font-bold text-[var(--sage)]">
-                +{formatRupiah(cycleIncome)}
+                +{formatRupiahDiscreet(cycleIncome, hideBalances)}
               </span>
             </div>
             <div className="rounded-[var(--r-input)] bg-[var(--bg-canvas)] px-3 py-2.5">
@@ -160,7 +163,7 @@ export function RingkasanTab({
                 Pengeluaran &amp; sedekah
               </span>
               <span className="tabular mt-0.5 block text-base font-bold text-[var(--danger)]">
-                -{formatRupiah(cycleOutflow)}
+                -{formatRupiahDiscreet(cycleOutflow, hideBalances)}
               </span>
             </div>
           </div>

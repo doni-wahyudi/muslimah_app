@@ -228,8 +228,12 @@ export function TantanganQadhaPage() {
         </div>
       </div>
 
-      {/* Sub-tabs (hidden on mobile because BottomNav becomes Tantangan's own menu) */}
-      <div role="tablist" aria-label="Pilih tab Tantangan atau Qadha" className="hidden gap-2 sm:flex">
+      {/* Tablet-only sub-tabs (Mobile uses BottomNav; Desktop lg+ uses SideNav) */}
+      <div
+        role="tablist"
+        aria-label="Pilih tab Tantangan atau Qadha"
+        className="hidden gap-2 sm:flex lg:hidden"
+      >
         <button
           type="button"
           role="tab"
@@ -239,7 +243,7 @@ export function TantanganQadhaPage() {
             'min-h-[44px] rounded-[var(--r-input)] border px-4 py-2 text-sm font-semibold',
             activeTab === 'tantangan'
               ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-              : 'border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
+              : 'border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
           ].join(' ')}
         >
           Tantangan Berjangka
@@ -253,7 +257,7 @@ export function TantanganQadhaPage() {
             'min-h-[44px] rounded-[var(--r-input)] border px-4 py-2 text-sm font-semibold',
             activeTab === 'qadha'
               ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-              : 'border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
+              : 'border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
           ].join(' ')}
         >
           Catatan Qadha Puasa ({qadhaSummary.remaining})

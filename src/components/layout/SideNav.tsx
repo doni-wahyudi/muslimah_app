@@ -15,6 +15,7 @@ import { db } from '@/db/db';
 import { useModules } from '@/modules/useModules';
 import { assetUrl } from '@/utils/asset';
 import { getModuleByPathname, isSubMenuActive } from '@/modules/registry';
+import { MODULE_TONE_STYLES } from '@/modules/moduleTones';
 import { ModuleIcon, SubMenuIcon } from '@/modules/ModuleIcon';
 
 /**
@@ -80,7 +81,7 @@ export function SideNav() {
           <div>
             <Link
               to="/"
-              className="mb-3 flex min-h-[42px] items-center justify-center gap-2 rounded-[var(--r-input)] border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] no-underline hover:bg-[var(--bg-subtle)] lg:justify-start lg:px-3"
+              className="mb-3 flex min-h-[42px] items-center justify-center gap-2 rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] no-underline hover:bg-[var(--bg-subtle)] lg:justify-start lg:px-3"
             >
               <ArrowLeft size={16} aria-hidden="true" />
               <span className="hidden lg:inline">Kembali ke Beranda</span>
@@ -90,10 +91,13 @@ export function SideNav() {
               type="button"
               onClick={openModuleSwitcher}
               aria-label={`Modul aktif ${currentModule.name}. Ketuk untuk pindah modul`}
-              className="mb-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--r-btn)] border border-[var(--border-hairline)] bg-[var(--bg-arch)] px-2.5 py-2 text-left hover:border-[var(--accent)] lg:justify-between lg:px-3"
+              className={[
+                'mb-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--r-btn)] border border-[var(--border-hairline)] bg-[var(--bg-arch)] px-2.5 py-2 text-left hover:border-[var(--accent)] lg:justify-between lg:px-3',
+                MODULE_TONE_STYLES[currentModule.tileTone].barAccent
+              ].join(' ')}
             >
               <span className="flex items-center gap-2.5 overflow-hidden">
-                <span className="text-[var(--accent)]">
+                <span className={MODULE_TONE_STYLES[currentModule.tileTone].iconColor}>
                   <ModuleIcon iconKey={currentModule.iconKey} size={20} />
                 </span>
                 <span className="hidden truncate text-sm font-bold text-[var(--ink-primary)] lg:inline">

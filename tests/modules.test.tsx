@@ -21,13 +21,15 @@ describe('Modular Super App Schema & Entitlements', () => {
     await ensureInitialData();
   });
 
-  it('unlocks all 5 ready modules by default in devUnlockAll mode', async () => {
+  it('unlocks all 7 ready modules by default in devUnlockAll mode', async () => {
     const ents = await db.moduleEntitlements.toArray();
     const activeDev = getActiveModules(ents, true);
     expect(activeDev.map((m) => m.id)).toEqual([
       'rencana',
+      'ibadah',
       'keuangan',
       'dapur',
+      'usaha',
       'tantangan',
       'jurnal'
     ]);
@@ -35,16 +37,20 @@ describe('Modular Super App Schema & Entitlements', () => {
 
   it('locks paid modules when devUnlockAll is false and unlocks on simulated purchase', async () => {
     let ents = await db.moduleEntitlements.toArray();
-    // Only free core ('rencana') is unlocked when devUnlockAll = false
-    expect(getActiveModules(ents, false).map((m) => m.id)).toEqual(['rencana']);
+    // Free core modules ('rencana', 'ibadah') remain unlocked when devUnlockAll = false
+    expect(getActiveModules(ents, false).map((m) => m.id)).toEqual(['rencana', 'ibadah']);
 
     await simulatePurchaseModule('keuangan');
     ents = await db.moduleEntitlements.toArray();
-    expect(getActiveModules(ents, false).map((m) => m.id)).toEqual(['rencana', 'keuangan']);
+    expect(getActiveModules(ents, false).map((m) => m.id)).toEqual([
+      'rencana',
+      'ibadah',
+      'keuangan'
+    ]);
 
     await resetModulePurchase('keuangan');
     ents = await db.moduleEntitlements.toArray();
-    expect(getActiveModules(ents, false).map((m) => m.id)).toEqual(['rencana']);
+    expect(getActiveModules(ents, false).map((m) => m.id)).toEqual(['rencana', 'ibadah']);
   });
 
   it('updates pinned mobile bottom-dock modules dynamically', async () => {
@@ -84,7 +90,7 @@ describe('Modular Super App Schema & Entitlements', () => {
     await user.click(switcherBtns[0]);
 
     expect(await screen.findByRole('dialog', { name: /Pindah Modul Safa/i })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Stok Dapur & Kulkas/i }));
+    await user.click(screen.getByRole('button', { name: /Dapur & Menu/i }));
 
     expect(await screen.findByRole('heading', { name: /Stok Dapur & Kulkas/i })).toBeInTheDocument();
   });

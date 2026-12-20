@@ -8,6 +8,14 @@ export function formatRupiah(amount: number): string {
 }
 
 /**
+ * Formats Rupiah normally or masks digits when Discreet Balance Mode is active.
+ */
+export function formatRupiahDiscreet(amount: number, hidden: boolean): string {
+  if (hidden) return 'Rp \u2022\u2022\u2022\u2022\u2022\u2022';
+  return formatRupiah(amount);
+}
+
+/**
  * Parse a user-typed currency string into a non-negative integer.
  */
 export function parseRupiahInput(raw: string): number {

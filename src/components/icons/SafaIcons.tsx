@@ -237,3 +237,64 @@ export function JournalQuillIcon({ size = 20, className = '', ...rest }: IconPro
     </svg>
   );
 }
+
+export function QuranRehalIcon({ size = 20, className = '', ...rest }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...rest}
+    >
+      <path
+        d="M4 7.5L12 12L20 7.5L17.5 14.5L12 17L6.5 14.5L4 7.5Z"
+        fill="currentColor"
+        fillOpacity="0.12"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.5 15.2L5.5 20.5M16.5 15.2L18.5 20.5M12 12V17"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function UsahaShopIcon({ size = 20, className = '', ...rest }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...rest}
+    >
+      <path
+        d="M4 9.5L5.5 5H18.5L20 9.5C20 11 18.8 12 17.3 12C15.9 12 14.8 11 14.8 9.7C14.8 11 13.5 12 12 12C10.5 12 9.2 11 9.2 9.7C9.2 11 8.1 12 6.7 12C5.2 12 4 11 4 9.5Z"
+        fill="currentColor"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5.5 12V19.5H18.5V12M10 19.5V15.5H14V19.5"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

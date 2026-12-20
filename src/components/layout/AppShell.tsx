@@ -10,6 +10,7 @@ import { ToastHost } from '@/components/ui/ToastHost';
 import { useUiStore } from '@/stores/useUiStore';
 import { db } from '@/db/db';
 import { getModuleByPathname } from '@/modules/registry';
+import { MODULE_TONE_STYLES } from '@/modules/moduleTones';
 import { ModuleIcon } from '@/modules/ModuleIcon';
 import { assetUrl } from '@/utils/asset';
 
@@ -46,7 +47,7 @@ export function AppShell() {
                 type="button"
                 onClick={() => navigate('/')}
                 aria-label="Kembali ke Beranda Safa"
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--r-input)] border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 <ArrowLeft size={19} aria-hidden="true" />
               </button>
@@ -54,10 +55,15 @@ export function AppShell() {
                 type="button"
                 onClick={openModuleSwitcher}
                 aria-label={`Modul aktif ${currentModule.name}. Ketuk untuk ganti modul`}
-                className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-[var(--r-btn)] border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-left"
+                className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-[var(--r-btn)] border border-[var(--border-soft)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-left"
               >
-                <span className="shrink-0 text-[var(--accent)]">
-                  <ModuleIcon iconKey={currentModule.iconKey} size={18} />
+                <span
+                  className={[
+                    'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px]',
+                    MODULE_TONE_STYLES[currentModule.tileTone].badge
+                  ].join(' ')}
+                >
+                  <ModuleIcon iconKey={currentModule.iconKey} size={16} />
                 </span>
                 <span className="font-display truncate text-base font-semibold">
                   {currentModule.shortLabel}
@@ -112,7 +118,7 @@ export function AppShell() {
               aria-label={
                 theme === 'light' ? 'Aktifkan tema Malam Teduh' : 'Aktifkan tema Kertas Hangat'
               }
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--r-input)] border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
             >
               {theme === 'light' ? (
                 <Moon size={19} aria-hidden="true" />

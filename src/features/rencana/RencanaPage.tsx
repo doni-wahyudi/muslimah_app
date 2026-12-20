@@ -66,7 +66,7 @@ export function RencanaPage() {
       <div
         role="tablist"
         aria-label="Bagian modul Rencana"
-        className="mb-4 hidden gap-2 overflow-x-auto pb-1 sm:flex"
+        className="mb-4 hidden gap-2 overflow-x-auto pb-1 sm:flex lg:hidden"
       >
         {SUBTABS.map((tab) => {
           const selected = activeTab === tab.id;
@@ -81,7 +81,7 @@ export function RencanaPage() {
                 'min-h-[44px] shrink-0 whitespace-nowrap rounded-[var(--r-input)] border px-3.5 py-2 text-sm font-semibold transition-colors',
                 selected
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                  : 'border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]'
+                  : 'border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]'
               ].join(' ')}
             >
               {tab.label}

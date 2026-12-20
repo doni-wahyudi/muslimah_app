@@ -21,13 +21,16 @@ export function ModuleLauncherGrid() {
   const navigate = useNavigate();
   const { allModules, checkUnlocked, checkEnabled } = useModules();
 
-  // Show all ready modules that are enabled (or locked so user can tap to preview/unlock)
+  // Show all ready modules (7 modules + Lainnya = 8 neat tiles in a 4x2 mobile grid)
   const launcherModules = allModules.filter(
     (m) => m.availability === 'ready' && (checkEnabled(m) || !checkUnlocked(m))
   );
 
-  // Also show first 2 planned upcoming modules subtly so the super-app vision feels alive
-  const upcomingPreview = allModules.filter((m) => m.availability === 'coming_soon').slice(0, 2);
+  // Fill remaining slots up to 7 only if user hid some modules
+  const upcomingCount = Math.max(0, 7 - launcherModules.length);
+  const upcomingPreview = allModules
+    .filter((m) => m.availability === 'coming_soon')
+    .slice(0, upcomingCount);
 
   return (
     <PaperCard className="mb-4 p-4 sm:p-5">
@@ -121,7 +124,7 @@ export function ModuleLauncherGrid() {
           aria-label="Buka Katalog Semua Modul Safa"
           className="group flex flex-col items-center gap-1.5 rounded-[var(--r-btn)] border-0 bg-transparent p-1.5 text-center transition-colors hover:bg-[var(--bg-canvas)]"
         >
-          <span className="inline-flex h-[54px] w-[54px] items-center justify-center rounded-[16px] border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-[var(--accent)] group-hover:text-[var(--accent)] group-active:scale-95">
+          <span className="inline-flex h-[54px] w-[54px] items-center justify-center rounded-[16px] border border-[var(--border-soft)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-[var(--accent)] group-hover:text-[var(--accent)] group-active:scale-95">
             <SquaresFour size={24} weight="duotone" aria-hidden="true" />
           </span>
           <span className="max-w-full truncate text-[0.76rem] font-semibold leading-tight text-[var(--ink-primary)]">
