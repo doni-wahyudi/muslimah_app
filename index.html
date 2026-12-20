@@ -2,15 +2,19 @@
 <html lang="id" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#F7F3EC" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Safa" />
     <meta
       name="description"
-      content="Safa: ruang harian Muslimah untuk menata rutinitas ibadah, rencana harian, keuangan rumah tangga, dan kegiatan komunitas."
+      content="Safa: ruang harian Muslimah untuk menata rutinitas ibadah, dzikir, keuangan rumah tangga, dapur, usaha rumahan, dan catatan kajian."
     />
     <title>Safa: Ruang Harian Muslimah</title>
     <link rel="icon" type="image/svg+xml" href="/muslimah_app/icons/safa-icon.svg" />
-    <link rel="apple-touch-icon" href="/muslimah_app/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/muslimah_app/icons/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -18,7 +22,16 @@
       rel="stylesheet"
     />
     <script>
-      (function (l) {
+      (function () {
+        try {
+          var savedTheme = window.localStorage.getItem('safa-theme');
+          if (savedTheme === 'dark' || savedTheme === 'light') {
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', savedTheme === 'dark' ? '#181512' : '#F7F3EC');
+          }
+        } catch (e) {}
+        var l = window.location;
         if (l.search[1] === '/') {
           var decoded = l.search
             .slice(1)
@@ -29,12 +42,81 @@
             .join('?');
           window.history.replaceState(null, null, l.pathname.slice(0, -1) + decoded + l.hash);
         }
-      })(window.location);
+      })();
     </script>
-    <script type="module" crossorigin src="/muslimah_app/assets/index-CZ48gDcr.js"></script>
-    <link rel="stylesheet" crossorigin href="/muslimah_app/assets/index-2hNbLGt1.css">
-  <link rel="manifest" href="/muslimah_app/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/muslimah_app/registerSW.js"></script></head>
+    <style>
+      .safa-boot-splash {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #F7F3EC;
+        color: #2A241E;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        text-align: center;
+      }
+      [data-theme="dark"] .safa-boot-splash {
+        background: #181512;
+        color: #F2ECE3;
+      }
+      .safa-boot-title {
+        margin: 14px 0 4px;
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 1.85rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .safa-boot-sub {
+        margin: 0 0 22px;
+        font-size: 0.875rem;
+        color: #5E5449;
+      }
+      [data-theme="dark"] .safa-boot-sub {
+        color: #B8ADA0;
+      }
+      .safa-boot-track {
+        width: 148px;
+        height: 4px;
+        border-radius: 999px;
+        background: #E4DDD0;
+        overflow: hidden;
+      }
+      [data-theme="dark"] .safa-boot-track {
+        background: #332D27;
+      }
+      .safa-boot-bar {
+        width: 45%;
+        height: 100%;
+        border-radius: 999px;
+        background: #3F634F;
+        animation: safaBootSlide 1.35s ease-in-out infinite;
+      }
+      [data-theme="dark"] .safa-boot-bar {
+        background: #8BB89E;
+      }
+      @keyframes safaBootSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(260%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .safa-boot-bar { animation: none; width: 65%; }
+      }
+    </style>
+    <script type="module" crossorigin src="/muslimah_app/assets/index-BMqgeA8P.js"></script>
+    <link rel="stylesheet" crossorigin href="/muslimah_app/assets/index-DFT1zfuU.css">
+  <link rel="manifest" href="/muslimah_app/manifest.webmanifest"></head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="safa-boot-splash" role="status" aria-live="polite">
+        <img src="/muslimah_app/icons/safa-icon.svg" alt="Ikon Safa" width="68" height="68" />
+        <p class="safa-boot-title">Safa</p>
+        <p class="safa-boot-sub">Menyiapkan ruang harian Muslimah...</p>
+        <div class="safa-boot-track" aria-hidden="true">
+          <div class="safa-boot-bar"></div>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

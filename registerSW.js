@@ -1,1 +1,0 @@
-if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/muslimah_app/sw.js', { scope: '/muslimah_app/' })})}
