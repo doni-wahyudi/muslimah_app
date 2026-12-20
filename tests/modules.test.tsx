@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { db } from '@/db/db';
 import { ensureInitialData } from '@/db/seed';
@@ -114,5 +114,64 @@ describe('Modular Super App Schema & Entitlements', () => {
     const backBtns = screen.getAllByRole('button', { name: /Kembali ke Beranda/i });
     await user.click(backBtns[0]);
     expect(await screen.findByText(/Layanan & Modul Safa/i)).toBeInTheDocument();
+  });
+
+  it('opens the left side module drawer via hamburger icon and navigates directly to a module', async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/');
+
+    render(<App />);
+    const hamburgerBtn = await screen.findByRole('button', { name: /Buka menu samping modul/i });
+    await user.click(hamburgerBtn);
+
+    const drawer = await screen.findByRole('dialog', {
+      name: /Menu samping dan daftar modul Safa/i
+    });
+    expect(drawer).toBeInTheDocument();
+
+    const ibadahBtn = within(drawer).getByRole('button', { name: /Dzikir & Qur'an/i });
+    await user.click(ibadahBtn);
+
+    expect(await screen.findByRole('heading', { name: /Dzikir & Al-Qur'an/i })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: /Menu samping dan daftar modul Safa/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the left side drawer on left-edge swipe right and closes on swipe left', async () => {
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(await screen.findByText(/Layanan & Modul Safa/i)).toBeInTheDocument();
+
+    // Simulate left-edge swipe right (clientX 12 -> 96)
+    fireEvent.touchStart(window, {
+      touches: [{ clientX: 12, clientY: 220 }]
+    });
+    fireEvent.touchMove(window, {
+      touches: [{ clientX: 96, clientY: 224 }]
+    });
+    fireEvent.touchEnd(window, {
+      changedTouches: [{ clientX: 96, clientY: 224 }]
+    });
+
+    const drawer = await screen.findByRole('dialog', {
+      name: /Menu samping dan daftar modul Safa/i
+    });
+    expect(drawer).toBeInTheDocument();
+
+    // Simulate swipe left on the open drawer to close it
+    fireEvent.touchStart(drawer, {
+      touches: [{ clientX: 220, clientY: 220 }]
+    });
+    fireEvent.touchMove(drawer, {
+      touches: [{ clientX: 110, clientY: 222 }]
+    });
+    fireEvent.touchEnd(drawer, {
+      changedTouches: [{ clientX: 110, clientY: 222 }]
+    });
+
+    expect(
+      screen.queryByRole('dialog', { name: /Menu samping dan daftar modul Safa/i })
+    ).not.toBeInTheDocument();
   });
 });

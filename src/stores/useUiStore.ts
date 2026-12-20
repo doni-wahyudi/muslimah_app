@@ -52,6 +52,11 @@ interface UiState {
   openModuleSwitcher: () => void;
   closeModuleSwitcher: () => void;
 
+  sideDrawerOpen: boolean;
+  openSideDrawer: () => void;
+  closeSideDrawer: () => void;
+  toggleSideDrawer: () => void;
+
   toasts: ToastMessage[];
   pushToast: (text: string, tone?: ToastMessage['tone']) => void;
   dismissToast: (id: string) => void;
@@ -112,6 +117,11 @@ export const useUiStore = create<UiState>((set, get) => ({
   moduleSwitcherOpen: false,
   openModuleSwitcher: () => set({ moduleSwitcherOpen: true }),
   closeModuleSwitcher: () => set({ moduleSwitcherOpen: false }),
+
+  sideDrawerOpen: false,
+  openSideDrawer: () => set({ sideDrawerOpen: true }),
+  closeSideDrawer: () => set({ sideDrawerOpen: false }),
+  toggleSideDrawer: () => set((s) => ({ sideDrawerOpen: !s.sideDrawerOpen })),
 
   toasts: [],
   pushToast: (text, tone = 'neutral') => {

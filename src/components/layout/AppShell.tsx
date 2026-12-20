@@ -5,6 +5,7 @@ import {
   CaretDown,
   CloudCheck,
   CloudSlash,
+  List,
   Moon,
   Plus,
   Sun,
@@ -16,6 +17,7 @@ import { FloatingFocusBar } from './FloatingFocusBar';
 import { QuickAddSheet } from './QuickAddSheet';
 import { BrandKitModal } from './BrandKitModal';
 import { ModuleSwitcherSheet } from './ModuleSwitcherSheet';
+import { ModuleSideDrawer } from './ModuleSideDrawer';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { useUiStore } from '@/stores/useUiStore';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -31,6 +33,8 @@ export function AppShell() {
   const setTheme = useUiStore((s) => s.setTheme);
   const openModuleSwitcher = useUiStore((s) => s.openModuleSwitcher);
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
+  const sideDrawerOpen = useUiStore((s) => s.sideDrawerOpen);
+  const openSideDrawer = useUiStore((s) => s.openSideDrawer);
   const authUser = useAuthStore((s) => s.user);
   const syncStatus = useSyncStore((s) => s.status);
 
@@ -53,10 +57,19 @@ export function AppShell() {
       <SideNav />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Compact mobile header: Home logo on Beranda, Return-Home + Module Switcher inside any module */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 sm:hidden">
+        {/* Compact mobile header: Hamburger drawer button + brand/module switcher */}
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 sm:hidden">
           {currentModule ? (
             <div className="flex min-w-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={openSideDrawer}
+                aria-label="Buka menu samping modul"
+                aria-expanded={sideDrawerOpen}
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <List size={21} weight="bold" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 onClick={() => navigate('/')}
@@ -91,19 +104,28 @@ export function AppShell() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={openSideDrawer}
+                aria-label="Buka menu samping modul"
+                aria-expanded={sideDrawerOpen}
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <List size={21} weight="bold" aria-hidden="true" />
+              </button>
               <img
                 src={assetUrl('icons/safa-icon.svg')}
                 alt="Ikon Safa"
-                width={36}
-                height={36}
+                width={34}
+                height={34}
                 fetchPriority="high"
               />
               <div>
-                <span className="font-display block text-[1.3rem] font-semibold leading-none tracking-[-0.02em]">
+                <span className="font-display block text-[1.25rem] font-semibold leading-none tracking-[-0.02em]">
                   Safa
                 </span>
-                <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
+                <span className="mt-0.5 block text-[0.72rem] text-[var(--ink-muted)]">
                   Ruang harian Muslimah
                 </span>
               </div>
@@ -183,6 +205,7 @@ export function AppShell() {
 
       <FloatingFocusBar />
       <BottomNav />
+      <ModuleSideDrawer />
       <QuickAddSheet />
       <BrandKitModal />
       <ModuleSwitcherSheet />

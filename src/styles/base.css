@@ -245,6 +245,19 @@
   animation: safaBackdropIn 180ms ease-out both;
 }
 
+@keyframes safaDrawerIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.safa-drawer-enter {
+  animation: safaDrawerIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .safa-check-path {
   stroke-dasharray: 20;
   stroke-dashoffset: 20;

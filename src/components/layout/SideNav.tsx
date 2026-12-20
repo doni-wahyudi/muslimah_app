@@ -6,6 +6,7 @@ import {
   CloudCheck,
   CloudSlash,
   House,
+  List,
   SquaresFour,
   GearSix,
   Plus,
@@ -35,6 +36,7 @@ export function SideNav() {
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
   const openBrandKit = useUiStore((s) => s.openBrandKit);
   const openModuleSwitcher = useUiStore((s) => s.openModuleSwitcher);
+  const openSideDrawer = useUiStore((s) => s.openSideDrawer);
   const authUser = useAuthStore((s) => s.user);
   const syncStatus = useSyncStore((s) => s.status);
 
@@ -64,24 +66,35 @@ export function SideNav() {
       className="sticky top-0 hidden h-[100dvh] w-[92px] shrink-0 flex-col justify-between overflow-y-auto border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-4 sm:flex lg:w-[260px] lg:px-4 lg:py-5"
     >
       <div>
-        {/* Brand Header */}
-        <div className="mb-4 flex flex-col items-center gap-1.5 text-center lg:flex-row lg:gap-3 lg:px-1.5 lg:text-left">
-          <img
-            src={assetUrl('icons/safa-icon.svg')}
-            alt="Ikon Safa"
-            width={40}
-            height={40}
-            fetchPriority="high"
-            className="shrink-0"
-          />
-          <div className="hidden lg:block">
-            <span className="font-display block text-[1.35rem] font-semibold leading-none tracking-[-0.02em]">
-              Safa
-            </span>
-            <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
-              Ruang harian Muslimah
-            </span>
+        {/* Brand Header + Tablet Hamburger Drawer Trigger */}
+        <div className="mb-4 flex flex-col items-center gap-2 text-center lg:flex-row lg:justify-between lg:gap-2 lg:px-1.5 lg:text-left">
+          <div className="flex flex-col items-center gap-1.5 lg:flex-row lg:gap-3">
+            <img
+              src={assetUrl('icons/safa-icon.svg')}
+              alt="Ikon Safa"
+              width={40}
+              height={40}
+              fetchPriority="high"
+              className="shrink-0"
+            />
+            <div className="hidden lg:block">
+              <span className="font-display block text-[1.35rem] font-semibold leading-none tracking-[-0.02em]">
+                Safa
+              </span>
+              <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
+                Ruang harian Muslimah
+              </span>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={openSideDrawer}
+            aria-label="Buka menu laci semua modul"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--r-input)] border border-[var(--border-soft)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] lg:hidden"
+          >
+            <List size={19} weight="bold" aria-hidden="true" />
+          </button>
         </div>
 
         {inUnlockedModule && currentModule ? (
@@ -157,6 +170,28 @@ export function SideNav() {
               <Plus size={18} weight="bold" aria-hidden="true" />
               <span className="hidden lg:inline">Catat Cepat</span>
             </button>
+
+            <div className="my-3 h-px bg-[var(--border-hairline)]" aria-hidden="true" />
+
+            <span className="hidden px-2.5 pb-1 text-xs font-bold text-[var(--ink-muted)] lg:block">
+              Semua Modul ({activeModules.length})
+            </span>
+            <nav aria-label="Daftar semua modul di samping kiri" className="flex flex-col gap-1">
+              {activeModules.map((mod) => {
+                const isCurrentMod = mod.id === currentModule.id;
+                return (
+                  <Link
+                    key={mod.id}
+                    to={mod.route}
+                    aria-current={isCurrentMod ? 'page' : undefined}
+                    className={linkClass(isCurrentMod)}
+                  >
+                    <ModuleIcon iconKey={mod.iconKey} size={19} className="shrink-0" />
+                    <span className="truncate lg:inline">{mod.shortLabel}</span>
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
         ) : (
           /* ================= SUPER APP HOME SIDEBAR ================= */
