@@ -256,7 +256,9 @@ describe('Muslimah Polish Expansion: UI Integration Flows', () => {
     const btn = await screen.findByRole('button', { name: /Hari Berat\?/i });
     await user.click(btn);
 
-    expect(await screen.findByText(/Mode Hari Berat aktif\./i)).toBeInTheDocument();
+    const banners = await screen.findAllByText(/Mode Hari Berat aktif\./i);
+    expect(banners.length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/^Mode Hari Berat aktif\.$/i)).toBeInTheDocument();
   });
 
   it('toggles Discreet Balance Mode on Beranda and masks Rupiah figures', async () => {

@@ -4,7 +4,7 @@ import { calculateDailyPrayers, INDONESIA_CITIES } from '@/utils/prayer';
 describe('calculateDailyPrayers (Kemenag RI offline)', () => {
   it('computes 5 chronological prayer slots for Jakarta', () => {
     const jakarta = INDONESIA_CITIES.find((c) => c.id === 'jakarta')!;
-    const sampleDate = new Date(2026, 11, 16, 9, 30, 0); // 16 Dec 2026 09:30 local
+    const sampleDate = new Date('2026-12-16T09:30:00+07:00'); // 16 Dec 2026 09:30 WIB
     const schedule = calculateDailyPrayers(jakarta.lat, jakarta.lng, sampleDate);
 
     expect(schedule.slots).toHaveLength(5);
@@ -29,7 +29,7 @@ describe('calculateDailyPrayers (Kemenag RI offline)', () => {
 
   it('rolls over to tomorrow Subuh when time is after Isya', () => {
     const surabaya = INDONESIA_CITIES.find((c) => c.id === 'surabaya')!;
-    const lateNight = new Date(2026, 11, 16, 23, 15, 0);
+    const lateNight = new Date('2026-12-16T23:15:00+07:00'); // 16 Dec 2026 23:15 WIB
     const schedule = calculateDailyPrayers(surabaya.lat, surabaya.lng, lateNight);
 
     expect(schedule.nextPrayer.id).toBe('fajr');
