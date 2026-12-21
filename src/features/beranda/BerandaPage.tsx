@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, ArrowRight, Timer, Eye, EyeSlash, Heart } from '@phosphor-icons/react';
+import { Plus, ArrowRight, Timer, Eye, EyeSlash, Heart, Sun, Moon, Clock } from '@phosphor-icons/react';
 import { HaidCrescentLeafIcon, MihrabArchIcon } from '@/components/icons/SafaIcons';
 import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
 import { EditorialIllustration } from '@/components/ui/EditorialIllustration';
@@ -17,7 +17,7 @@ import { assetUrl } from '@/utils/asset';
 import { calculateDailyPrayers } from '@/utils/prayer';
 import { formatDateIndo, formatDateShortIndo, formatHijriIndo, toDateKey } from '@/utils/date';
 import { formatRupiahDiscreet } from '@/utils/currency';
-import { getTimeOfDayMood } from '@/utils/timeOfDay';
+import { getTimeOfDayMood, type PrayerBannerMode } from '@/utils/timeOfDay';
 import { getActiveHaidCycle, getHaidFiqhInsight, MANDI_WAJIB_STEPS, toggleHaidMode } from '@/features/rencana/haidService';
 import { getSunnahFastReminder } from '@/utils/sunnahFast';
 import { ModalSheet } from '@/components/ui/ModalSheet';
@@ -42,6 +42,17 @@ export function BerandaPage() {
   const [now, setNow] = useState(() => new Date());
   const [mandiGuideOpen, setMandiGuideOpen] = useState(false);
   const [lastCycleDays, setLastCycleDays] = useState<number | null>(null);
+  const [bannerMode, setBannerMode] = useState<PrayerBannerMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('safa-prayer-banner-mode');
+      if (saved === 'pagi' || saved === 'senja' || saved === 'malam' || saved === 'auto') {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'auto';
+  });
   const todayKey = toDateKey(now);
 
   useEffect(() => {
@@ -231,8 +242,33 @@ export function BerandaPage() {
     });
   };
 
+  const handleCycleBannerMode = () => {
+    const order: PrayerBannerMode[] = ['auto', 'pagi', 'senja', 'malam'];
+    const next = order[(order.indexOf(bannerMode) + 1) % order.length];
+    setBannerMode(next);
+    try {
+      window.localStorage.setItem('safa-prayer-banner-mode', next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const hijriStr = formatHijriIndo(now);
-  const todMood = getTimeOfDayMood(now);
+  const todMood = getTimeOfDayMood(now, prayerSchedule, bannerMode);
+  const bannerScrimClass =
+    todMood.period === 'malam'
+      ? 'safa-prayer-scrim-malam'
+      : todMood.period === 'senja'
+        ? 'safa-prayer-scrim-senja'
+        : 'safa-prayer-scrim-light';
+  const bannerModeLabel =
+    bannerMode === 'auto'
+      ? `Otomatis (${todMood.labelShort})`
+      : bannerMode === 'pagi'
+        ? 'Pagi'
+        : bannerMode === 'senja'
+          ? 'Senja'
+          : 'Malam';
 
   return (
     <div className="safa-page-enter">
@@ -283,108 +319,161 @@ export function BerandaPage() {
       {/* Installable PWA prompt banner (shown only when installable or iOS Safari) */}
       <InstallPwaCard compact />
 
-      {/* Identity Motif: Compact Above-the-Fold Mihrab Prayer Card + Time-of-Day Ambient Wash */}
-      <MihrabCard className="mb-3.5 px-4 pb-4 pt-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_88px] items-center gap-3 md:grid-cols-[minmax(0,1.45fr)_172px]">
-          <div className="min-w-0">
-            <div
-              className={[
-                'flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-btn)] border border-[var(--border-hairline)] px-3 py-2.5',
-                todMood.washClass
-              ].join(' ')}
-            >
+      {/* Identity Motif: Scenic Adaptive Mihrab Prayer Banner */}
+      <MihrabCard className="mb-3.5 px-3.5 pb-3.5 pt-3.5 sm:px-4 sm:pb-4 sm:pt-4">
+        <div
+          className={[
+            'safa-prayer-banner rounded-[var(--r-btn)] border border-[var(--border-hairline)]',
+            todMood.isDarkSurface ? 'safa-prayer-banner-dark border-[#3A474B]' : ''
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          style={{
+            backgroundImage: `url(${assetUrl(todMood.bannerBgPath)})`
+          }}
+        >
+          <div className={`${bannerScrimClass} p-3.5 sm:p-4`}>
+            <div className="grid grid-cols-[minmax(0,1fr)_82px] items-center gap-3 md:grid-cols-[minmax(0,1.45fr)_154px]">
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-                  <MihrabArchIcon size={15} className="shrink-0 text-[var(--accent)]" />
-                  <span className="truncate">
-                    Waktu sholat berikutnya ({activePrefs.cityName})
-                  </span>
-                </span>
-                <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-                  <span className="font-display tabular text-[1.32rem] font-semibold leading-tight sm:text-[1.45rem]">
-                    {prayerSchedule.nextPrayer.label} {prayerSchedule.nextPrayer.formatted}
-                  </span>
-                  {prayerSchedule.nextPrayer.isTomorrow && (
-                    <span className="text-xs font-medium text-[var(--ink-muted)]">(Esok)</span>
-                  )}
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="safa-prayer-muted inline-flex items-center gap-1.5 text-xs font-medium">
+                      <MihrabArchIcon
+                        size={15}
+                        className={
+                          todMood.isDarkSurface
+                            ? 'shrink-0 text-[#E8C88A]'
+                            : 'shrink-0 text-[var(--accent)]'
+                        }
+                      />
+                      <span className="truncate">
+                        Waktu sholat berikutnya ({activePrefs.cityName})
+                      </span>
+                    </span>
+                    <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                      <span className="font-display tabular text-[1.42rem] font-semibold leading-tight sm:text-[1.68rem]">
+                        {prayerSchedule.nextPrayer.label} {prayerSchedule.nextPrayer.formatted}
+                      </span>
+                      {prayerSchedule.nextPrayer.isTomorrow && (
+                        <span className="safa-prayer-muted text-xs font-medium">(Esok)</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusTag tone="safe">{prayerSchedule.nextPrayer.countdownText}</StatusTag>
+                    <button
+                      type="button"
+                      onClick={handleCycleBannerMode}
+                      aria-label={`Suasana latar waktu sholat: ${bannerModeLabel}. Ketuk untuk mengganti`}
+                      title={`Suasana latar: ${bannerModeLabel}`}
+                      className={[
+                        'inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--r-tag)] border px-2.5 py-1 text-xs font-semibold backdrop-blur-sm transition-colors sm:min-h-[32px]',
+                        todMood.isDarkSurface
+                          ? 'border-white/25 bg-[#161E21]/65 text-[#F5EFE6] hover:bg-[#161E21]/85'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 text-[var(--ink-primary)] hover:bg-[var(--bg-surface)]'
+                      ].join(' ')}
+                    >
+                      {todMood.period === 'malam' ? (
+                        <Moon size={12} weight="fill" aria-hidden="true" />
+                      ) : bannerMode === 'auto' ? (
+                        <Clock size={12} weight="bold" aria-hidden="true" />
+                      ) : (
+                        <Sun size={12} weight="fill" aria-hidden="true" />
+                      )}
+                      <span>{bannerModeLabel}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Desktop/Tablet 5-slot prayer strip inside scenic banner */}
+                <div
+                  aria-label="Jadwal 5 waktu sholat hari ini"
+                  className="mt-3 hidden grid-cols-5 gap-1.5 sm:grid"
+                >
+                  {prayerSchedule.slots.map((slot) => (
+                    <div
+                      key={slot.id}
+                      className={[
+                        'rounded-[var(--r-input)] border px-1 py-1.5 text-center backdrop-blur-sm',
+                        slot.isNext
+                          ? todMood.isDarkSurface
+                            ? 'border-[#E8C88A] bg-[#E8C88A]/20 text-[#FFF8E8]'
+                            : 'border-[var(--accent)] bg-[var(--accent-soft)]/95 text-[var(--accent)]'
+                          : todMood.isDarkSurface
+                            ? 'border-white/15 bg-[#161E21]/55 text-[#F5EFE6]'
+                            : 'border-white/60 bg-[var(--bg-surface)]/80 text-[var(--ink-primary)]'
+                      ].join(' ')}
+                    >
+                      <span
+                        className={[
+                          'block text-xs',
+                          slot.isNext
+                            ? 'font-bold'
+                            : todMood.isDarkSurface
+                              ? 'font-medium text-[#D8CFC2]'
+                              : 'font-medium text-[var(--ink-muted)]'
+                        ].join(' ')}
+                      >
+                        {slot.label}
+                      </span>
+                      <span className="tabular mt-0.5 block text-[0.82rem] font-semibold">
+                        {slot.formatted}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
-              <StatusTag tone="safe">{prayerSchedule.nextPrayer.countdownText}</StatusTag>
+
+              <EditorialIllustration
+                src={assetUrl('illustrations/beranda-morning.webp')}
+                alt="Ilustrasi anime Muslimah Safa menulis di buku harian sambil ditemani teh hangat"
+                width={599}
+                height={799}
+                priority
+                ambientMotion
+                className="mx-auto w-full max-w-[80px] md:max-w-[150px]"
+              />
             </div>
 
+            {/* Mobile 5-slot prayer strip inside scenic banner */}
             <div
-              aria-label="Jadwal 5 waktu sholat hari ini"
-              className="mt-2.5 hidden grid-cols-5 gap-1.5 sm:grid"
+              aria-label="Jadwal 5 waktu sholat hari ini (ponsel)"
+              className="mt-2.5 grid grid-cols-5 gap-1 sm:hidden"
             >
               {prayerSchedule.slots.map((slot) => (
                 <div
                   key={slot.id}
                   className={[
-                    'rounded-[var(--r-input)] border px-1 py-1.5 text-center',
+                    'rounded-[var(--r-input)] border px-0.5 py-1.5 text-center backdrop-blur-sm',
                     slot.isNext
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                      : 'border-transparent bg-[var(--bg-canvas)]'
+                      ? todMood.isDarkSurface
+                        ? 'border-[#E8C88A] bg-[#E8C88A]/20 text-[#FFF8E8]'
+                        : 'border-[var(--accent)] bg-[var(--accent-soft)]/95 text-[var(--accent)]'
+                      : todMood.isDarkSurface
+                        ? 'border-white/15 bg-[#161E21]/55 text-[#F5EFE6]'
+                        : 'border-white/60 bg-[var(--bg-surface)]/80 text-[var(--ink-primary)]'
                   ].join(' ')}
                 >
                   <span
                     className={[
-                      'block text-xs',
+                      'block text-[0.7rem]',
                       slot.isNext
-                        ? 'font-bold text-[var(--accent)]'
-                        : 'font-medium text-[var(--ink-muted)]'
+                        ? 'font-bold'
+                        : todMood.isDarkSurface
+                          ? 'font-medium text-[#D8CFC2]'
+                          : 'font-medium text-[var(--ink-muted)]'
                     ].join(' ')}
                   >
                     {slot.label}
                   </span>
-                  <span className="tabular mt-0.5 block text-[0.82rem] font-semibold">
+                  <span className="tabular mt-0.5 block text-[0.78rem] font-semibold">
                     {slot.formatted}
                   </span>
                 </div>
               ))}
             </div>
           </div>
-
-          <EditorialIllustration
-            src={assetUrl('illustrations/beranda-morning.webp')}
-            alt="Ilustrasi anime Muslimah Safa menulis di buku harian sambil ditemani teh hangat"
-            width={599}
-            height={799}
-            priority
-            ambientMotion
-            className="mx-auto w-full max-w-[84px] md:max-w-[168px]"
-          />
-        </div>
-
-        {/* Mobile 5-slot prayer strip below compact hero row */}
-        <div
-          aria-label="Jadwal 5 waktu sholat hari ini (ponsel)"
-          className="mt-2.5 grid grid-cols-5 gap-1 sm:hidden"
-        >
-          {prayerSchedule.slots.map((slot) => (
-            <div
-              key={slot.id}
-              className={[
-                'rounded-[var(--r-input)] border px-0.5 py-1.5 text-center',
-                slot.isNext
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                  : 'border-transparent bg-[var(--bg-canvas)]'
-              ].join(' ')}
-            >
-              <span
-                className={[
-                  'block text-[0.7rem]',
-                  slot.isNext
-                    ? 'font-bold text-[var(--accent)]'
-                    : 'font-medium text-[var(--ink-muted)]'
-                ].join(' ')}
-              >
-                {slot.label}
-              </span>
-              <span className="tabular mt-0.5 block text-[0.78rem] font-semibold">
-                {slot.formatted}
-              </span>
-            </div>
-          ))}
         </div>
 
         {/* Unified compact contextual status strip (Haid / Puasa Sunnah / Mode Hari Berat) */}

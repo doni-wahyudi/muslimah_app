@@ -618,22 +618,32 @@ export function RuangPage() {
         </div>
 
         <h2 className="mb-2.5 text-sm font-bold text-[var(--ink-muted)]">
-          Peta Modul Mendatang (Fase 4 &amp; 5)
+          Status Fase 4 &amp; Peta Fase 5
         </h2>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <PaperCard className="flex items-center justify-between gap-3 p-4">
             <div>
-              <span className="block font-semibold">Sinkronisasi Cloud &amp; Kunci PIN</span>
+              <span className="block font-semibold">Akun &amp; Sinkronisasi Cloud</span>
               <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
-                Cadangan aman lintas perangkat secara opsional
+                Terhubung dengan Supabase untuk cadangan lintas perangkat
               </span>
             </div>
-            <StatusTag tone="soon">Fase 4</StatusTag>
+            <StatusTag tone="safe">Aktif</StatusTag>
           </PaperCard>
 
           <PaperCard className="flex items-center justify-between gap-3 p-4">
             <div>
-              <span className="block font-semibold">Acara Kajian &amp; Lingkar Kebaikan</span>
+              <span className="block font-semibold">Kunci PIN Lokal</span>
+              <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
+                Pengunci layar perangkat opsional untuk privasi tambahan
+              </span>
+            </div>
+            <StatusTag tone="soon">Berikutnya</StatusTag>
+          </PaperCard>
+
+          <PaperCard className="flex items-center justify-between gap-3 p-4">
+            <div>
+              <span className="block font-semibold">Acara Kajian &amp; Lingkar</span>
               <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
                 Pengelola acara majelis, grup tilawah, dan pustaka doa
               </span>

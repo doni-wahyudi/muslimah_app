@@ -18,6 +18,7 @@ import { computeMissingShoppingCandidates } from '@/features/dapur/mealPlanUtils
 import { calculateBusinessSummary, getArisanRoundStats } from '@/features/usaha/usahaUtils';
 import { formatRupiahDiscreet } from '@/utils/currency';
 import { getTimeOfDayMood } from '@/utils/timeOfDay';
+import { calculateDailyPrayers } from '@/utils/prayer';
 import App from '@/App';
 
 describe('Muslimah Polish Expansion: Pure Logic Suites', () => {
@@ -269,6 +270,13 @@ describe('Muslimah Polish Expansion: UI Integration Flows', () => {
     expect(formatRupiahDiscreet(150000, true)).toContain('\u2022');
     expect(getTimeOfDayMood(new Date(2026, 11, 20, 7, 0)).period).toBe('pagi');
     expect(getTimeOfDayMood(new Date(2026, 11, 20, 17, 30)).period).toBe('senja');
+    expect(getTimeOfDayMood(new Date(2026, 11, 20, 21, 0)).period).toBe('malam');
+
+    // Adapts using real prayer schedule and supports manual override
+    const jakartaSched = calculateDailyPrayers(-6.2088, 106.8456, new Date('2026-12-20T09:00:00+07:00'));
+    expect(getTimeOfDayMood(new Date('2026-12-20T09:00:00+07:00'), jakartaSched).period).toBe('pagi');
+    expect(getTimeOfDayMood(new Date('2026-12-20T20:30:00+07:00'), jakartaSched).period).toBe('malam');
+    expect(getTimeOfDayMood(new Date('2026-12-20T09:00:00+07:00'), jakartaSched, 'malam').period).toBe('malam');
 
     render(<App />);
     const eyeBtn = await screen.findByRole('button', { name: /Sembunyikan nominal saldo/i });

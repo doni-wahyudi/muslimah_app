@@ -67,7 +67,9 @@ describe('PWA Splash, Auth Pages & Install UX', () => {
     window.history.pushState({}, '', '/ruang');
 
     render(<App />);
-    expect(await screen.findByText(/Akun & Sinkronisasi Cloud/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Akun & Sinkronisasi Cloud/i })
+    ).toBeInTheDocument();
     expect(screen.getByText(/Aplikasi Web \(PWA\)/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Masuk$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Periksa Pembaruan/i })).toBeInTheDocument();

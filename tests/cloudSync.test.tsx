@@ -260,7 +260,9 @@ describe('Cloud Synchronization Engine & Conflict Resolution', () => {
     window.history.pushState({}, '', '/ruang');
 
     render(<App />);
-    expect(await screen.findByText(/Akun & Sinkronisasi Cloud/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Akun & Sinkronisasi Cloud/i })
+    ).toBeInTheDocument();
 
     act(() => {
       useAuthStore.getState().setSession({
