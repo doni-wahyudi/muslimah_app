@@ -16,15 +16,6 @@ function bytesToHex(bytes: Uint8Array): string {
     .join('');
 }
 
-function hexToBytes(hex: string): Uint8Array {
-  const clean = hex.trim();
-  const out = new Uint8Array(Math.floor(clean.length / 2));
-  for (let i = 0; i < out.length; i += 1) {
-    out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
-  }
-  return out;
-}
-
 function generateSaltHex(): string {
   const bytes = new Uint8Array(16);
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
@@ -51,7 +42,6 @@ async function deriveHashHex(pin: string, saltHex: string): Promise<string> {
   const encoder = new TextEncoder();
 
   if (subtle) {
-    const saltBytes = hexToBytes(saltHex);
     const keyMaterial = await subtle.importKey(
       'raw',
       encoder.encode(`safa-pin-v1:${pin}`),
@@ -62,7 +52,7 @@ async function deriveHashHex(pin: string, saltHex: string): Promise<string> {
     const derived = await subtle.deriveBits(
       {
         name: 'PBKDF2',
-        salt: saltBytes.buffer as ArrayBuffer,
+        salt: encoder.encode(saltHex),
         iterations: PBKDF2_ITERATIONS,
         hash: 'SHA-256'
       },
