@@ -22,6 +22,9 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   devUnlockAll: true,
   hideBalances: false,
   arabicFontScale: 'md',
+  pinEnabled: false,
+  pinHash: null,
+  pinUpdatedAt: null,
   updatedAt: Date.now()
 };
 

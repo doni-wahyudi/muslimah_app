@@ -38,9 +38,17 @@ create table if not exists public.profiles (
   arabic_font_scale text not null default 'md' check (arabic_font_scale in ('sm', 'md', 'lg')),
   dev_unlock_all boolean not null default true,
   pinned_module_ids text[] not null default array['rencana', 'keuangan'],
+  pin_enabled boolean not null default false,
+  pin_hash text null,
+  pin_updated_at bigint null,
   created_at timestamptz not null default timezone('utc', now()),
   updated_at timestamptz not null default timezone('utc', now())
 );
+
+-- Migrasi aman bagi proyek Supabase yang sudah menjalankan skrip sebelumnya:
+alter table public.profiles add column if not exists pin_enabled boolean not null default false;
+alter table public.profiles add column if not exists pin_hash text null;
+alter table public.profiles add column if not exists pin_updated_at bigint null;
 
 drop trigger if exists trg_profiles_updated_at on public.profiles;
 create trigger trg_profiles_updated_at

@@ -64,6 +64,9 @@ export interface UserPreferences {
   lowEnergyMode?: boolean;
   hideBalances?: boolean;
   arabicFontScale?: ArabicFontScale;
+  pinEnabled?: boolean;
+  pinHash?: string | null;
+  pinUpdatedAt?: number | null;
   updatedAt: number;
 }
 

@@ -29,6 +29,7 @@ import { StatusTag } from '@/components/ui/StatusTag';
 import { FormField, INPUT_CLASS } from '@/components/ui/FormField';
 import { LoadingSkeleton } from '@/components/ui/StateViews';
 import { InstallPwaCard } from '@/components/ui/InstallPwaCard';
+import { PinSecurityCard } from './PinSecurityCard';
 import { useUiStore } from '@/stores/useUiStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useSyncStore } from '@/stores/useSyncStore';
@@ -504,6 +505,8 @@ export function RuangPage() {
             )}
           </PaperCard>
 
+          <PinSecurityCard />
+
           <PaperCard>
             <h2 className="font-display mb-3 mt-0 text-[1.08rem] font-semibold">
               Tampilan &amp; Identitas
@@ -633,12 +636,12 @@ export function RuangPage() {
 
           <PaperCard className="flex items-center justify-between gap-3 p-4">
             <div>
-              <span className="block font-semibold">Kunci PIN Lokal</span>
+              <span className="block font-semibold">Kunci PIN Keamanan</span>
               <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
-                Pengunci layar perangkat opsional untuk privasi tambahan
+                Pengunci PIN 6 digit lokal &amp; tersinkron terenkripsi ke Supabase
               </span>
             </div>
-            <StatusTag tone="soon">Berikutnya</StatusTag>
+            <StatusTag tone="safe">Aktif</StatusTag>
           </PaperCard>
 
           <PaperCard className="flex items-center justify-between gap-3 p-4">

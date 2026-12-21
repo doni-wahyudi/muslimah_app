@@ -5,12 +5,14 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ErrorState, LoadingSkeleton } from '@/components/ui/StateViews';
 import { SplashScreen } from '@/components/ui/SplashScreen';
 import { PwaUpdateBanner } from '@/components/ui/PwaUpdateBanner';
+import { PinLockOverlay } from '@/components/ui/PinLockOverlay';
 import { ensureInitialData } from '@/db/seed';
 import { processDueRecurringRules } from '@/features/keuangan/recurringService';
 import { ModuleGate } from '@/modules/ModuleGate';
 import { initAuthSession } from '@/services/authService';
 import { startAutoSyncController } from '@/services/cloudSyncService';
 import { initPwaUpdateListener } from '@/services/pwaUpdateService';
+import { usePinStore } from '@/stores/usePinStore';
 import { useUiStore } from '@/stores/useUiStore';
 
 const BerandaPage = lazy(() =>
@@ -81,6 +83,11 @@ export function App() {
         setTheme(prefs.theme);
         setHideBalances(prefs.hideBalances ?? false);
         setArabicFontScale(prefs.arabicFontScale ?? 'md');
+        const hasPin = Boolean(prefs.pinEnabled && prefs.pinHash);
+        usePinStore.getState().setPinEnabled(hasPin);
+        if (hasPin) {
+          usePinStore.getState().setLocked(true);
+        }
         if (!recurringChecked.current) {
           recurringChecked.current = true;
           const generated = await processDueRecurringRules();
@@ -94,8 +101,24 @@ export function App() {
         if (!active) return;
         setInitError('Penyimpanan lokal peramban tidak dapat diakses saat ini.');
       });
+    let hiddenSince: number | null = null;
+    const onVisibilityLock = () => {
+      const pinState = usePinStore.getState();
+      if (!pinState.pinEnabled) return;
+      if (document.visibilityState === 'hidden') {
+        hiddenSince = Date.now();
+      } else if (document.visibilityState === 'visible' && hiddenSince !== null) {
+        if (Date.now() - hiddenSince >= 120_000) {
+          pinState.setLocked(true);
+        }
+        hiddenSince = null;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityLock);
+
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', onVisibilityLock);
       stopAutoSync();
       stopPwaListener();
       if (unsubscribeAuth) unsubscribeAuth();
@@ -239,6 +262,7 @@ export function App() {
           </Route>
         </Routes>
       </BrowserRouter>
+      <PinLockOverlay />
       <PwaUpdateBanner />
     </ErrorBoundary>
   );

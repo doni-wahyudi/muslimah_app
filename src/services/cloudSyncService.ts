@@ -14,6 +14,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useSyncStore, type SyncRunSummary } from '@/stores/useSyncStore';
 import { useUiStore } from '@/stores/useUiStore';
+import { usePinStore } from '@/stores/usePinStore';
 import { createId } from '@/utils/id';
 import {
   mergeDzikirLogs,
@@ -38,6 +39,9 @@ interface RemoteProfileRow {
   arabic_font_scale: string;
   dev_unlock_all: boolean;
   pinned_module_ids: string[] | null;
+  pin_enabled?: boolean | null;
+  pin_hash?: string | null;
+  pin_updated_at?: number | null;
   updated_at: string;
 }
 
@@ -142,32 +146,57 @@ async function syncPreferencesWithCloud(
   if (fetchErr) throw new Error(fetchErr.message);
 
   const remoteUpdatedAt = remote ? Date.parse(remote.updated_at) || 0 : 0;
+  const remotePinUpdatedAt = Number(remote?.pin_updated_at ?? 0) || 0;
+  const localPinUpdatedAt = Number(localPrefs.pinUpdatedAt ?? 0) || 0;
 
-  if (remote && remoteUpdatedAt > localPrefs.updatedAt) {
-    const nextTheme: ThemeMode = remote.theme === 'dark' ? 'dark' : 'light';
-    const nextArabic: ArabicFontScale =
-      remote.arabic_font_scale === 'sm' || remote.arabic_font_scale === 'lg'
+  // Resolve PIN independently using pinUpdatedAt so theme/city edits never overwrite a newer PIN
+  const useRemotePin = Boolean(remote && remotePinUpdatedAt > localPinUpdatedAt);
+  const resolvedPinEnabled = useRemotePin
+    ? Boolean(remote?.pin_enabled && remote?.pin_hash)
+    : Boolean(localPrefs.pinEnabled && localPrefs.pinHash);
+  const resolvedPinHash = useRemotePin
+    ? (remote?.pin_hash ?? null)
+    : (localPrefs.pinHash ?? null);
+  const resolvedPinUpdatedAt = useRemotePin
+    ? remotePinUpdatedAt
+    : (localPrefs.pinUpdatedAt ?? null);
+
+  if (remote && (remoteUpdatedAt > localPrefs.updatedAt || useRemotePin)) {
+    const preferRemoteGeneral = remoteUpdatedAt > localPrefs.updatedAt;
+    const nextTheme: ThemeMode = preferRemoteGeneral
+      ? remote.theme === 'dark'
+        ? 'dark'
+        : 'light'
+      : localPrefs.theme;
+    const nextArabic: ArabicFontScale = preferRemoteGeneral
+      ? remote.arabic_font_scale === 'sm' || remote.arabic_font_scale === 'lg'
         ? remote.arabic_font_scale
-        : 'md';
+        : 'md'
+      : (localPrefs.arabicFontScale ?? 'md');
 
     const merged: UserPreferences = {
       ...localPrefs,
-      displayName: remote.display_name || localPrefs.displayName,
-      cityId: remote.city_id || localPrefs.cityId,
-      cityName: remote.city_name || localPrefs.cityName,
-      lat: Number.isFinite(remote.lat) ? remote.lat : localPrefs.lat,
-      lng: Number.isFinite(remote.lng) ? remote.lng : localPrefs.lng,
-      salaryDay: remote.salary_day || localPrefs.salaryDay,
+      displayName: preferRemoteGeneral ? remote.display_name || localPrefs.displayName : localPrefs.displayName,
+      cityId: preferRemoteGeneral ? remote.city_id || localPrefs.cityId : localPrefs.cityId,
+      cityName: preferRemoteGeneral ? remote.city_name || localPrefs.cityName : localPrefs.cityName,
+      lat: preferRemoteGeneral && Number.isFinite(remote.lat) ? remote.lat : localPrefs.lat,
+      lng: preferRemoteGeneral && Number.isFinite(remote.lng) ? remote.lng : localPrefs.lng,
+      salaryDay: preferRemoteGeneral ? remote.salary_day || localPrefs.salaryDay : localPrefs.salaryDay,
       theme: nextTheme,
-      lowEnergyMode: Boolean(remote.low_energy_mode),
-      hideBalances: Boolean(remote.hide_balances),
+      lowEnergyMode: preferRemoteGeneral ? Boolean(remote.low_energy_mode) : localPrefs.lowEnergyMode,
+      hideBalances: preferRemoteGeneral ? Boolean(remote.hide_balances) : localPrefs.hideBalances,
       arabicFontScale: nextArabic,
       devUnlockAll:
-        typeof remote.dev_unlock_all === 'boolean'
+        preferRemoteGeneral && typeof remote.dev_unlock_all === 'boolean'
           ? remote.dev_unlock_all
           : localPrefs.devUnlockAll,
-      pinnedModuleIds: (remote.pinned_module_ids as ModuleId[] | null) ?? localPrefs.pinnedModuleIds,
-      updatedAt: remoteUpdatedAt
+      pinnedModuleIds: preferRemoteGeneral
+        ? ((remote.pinned_module_ids as ModuleId[] | null) ?? localPrefs.pinnedModuleIds)
+        : localPrefs.pinnedModuleIds,
+      pinEnabled: resolvedPinEnabled,
+      pinHash: resolvedPinHash,
+      pinUpdatedAt: resolvedPinUpdatedAt,
+      updatedAt: Math.max(remoteUpdatedAt, localPrefs.updatedAt)
     };
 
     await db.preferences.put(merged);
@@ -175,25 +204,34 @@ async function syncPreferencesWithCloud(
     ui.setTheme(nextTheme);
     ui.setHideBalances(merged.hideBalances ?? false);
     ui.setArabicFontScale(nextArabic);
-    return true;
+    usePinStore.getState().setPinEnabled(resolvedPinEnabled);
+
+    // If general local prefs are still newer than remote, push the merged result up too
+    if (preferRemoteGeneral && useRemotePin) {
+      return true;
+    }
   }
 
-  // Push local preferences to cloud
+  // Push local (or merged) preferences including salted PIN hash to cloud
+  const latestLocal = (await db.preferences.get('profile')) ?? localPrefs;
   const { error: upsertErr } = await client.from('profiles').upsert(
     {
       id: userId,
-      display_name: localPrefs.displayName,
-      city_id: localPrefs.cityId,
-      city_name: localPrefs.cityName,
-      lat: localPrefs.lat,
-      lng: localPrefs.lng,
-      salary_day: localPrefs.salaryDay,
-      theme: localPrefs.theme,
-      low_energy_mode: Boolean(localPrefs.lowEnergyMode),
-      hide_balances: Boolean(localPrefs.hideBalances),
-      arabic_font_scale: localPrefs.arabicFontScale ?? 'md',
-      dev_unlock_all: localPrefs.devUnlockAll ?? true,
-      pinned_module_ids: localPrefs.pinnedModuleIds ?? ['rencana', 'keuangan']
+      display_name: latestLocal.displayName,
+      city_id: latestLocal.cityId,
+      city_name: latestLocal.cityName,
+      lat: latestLocal.lat,
+      lng: latestLocal.lng,
+      salary_day: latestLocal.salaryDay,
+      theme: latestLocal.theme,
+      low_energy_mode: Boolean(latestLocal.lowEnergyMode),
+      hide_balances: Boolean(latestLocal.hideBalances),
+      arabic_font_scale: latestLocal.arabicFontScale ?? 'md',
+      dev_unlock_all: latestLocal.devUnlockAll ?? true,
+      pinned_module_ids: latestLocal.pinnedModuleIds ?? ['rencana', 'keuangan'],
+      pin_enabled: Boolean(latestLocal.pinEnabled && latestLocal.pinHash),
+      pin_hash: latestLocal.pinEnabled ? (latestLocal.pinHash ?? null) : null,
+      pin_updated_at: latestLocal.pinUpdatedAt ?? null
     },
     { onConflict: 'id' }
   );
