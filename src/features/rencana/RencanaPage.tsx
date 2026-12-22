@@ -7,13 +7,15 @@ import { useUiStore } from '@/stores/useUiStore';
 import { toDateKey } from '@/utils/date';
 import { RutinitasTab } from './RutinitasTab';
 import { MingguanTab } from './MingguanTab';
+import { KalenderTab } from './KalenderTab';
 import { FokusTab } from './FokusTab';
 
-type RencanaSubTab = 'rutinitas' | 'mingguan' | 'fokus';
+type RencanaSubTab = 'rutinitas' | 'mingguan' | 'kalender' | 'fokus';
 
 const SUBTABS: Array<{ id: RencanaSubTab; label: string }> = [
   { id: 'rutinitas', label: 'Rutinitas Waktu Sholat' },
   { id: 'mingguan', label: 'Pekan Ini' },
+  { id: 'kalender', label: 'Kalender Hijriah' },
   { id: 'fokus', label: 'Timer Fokus' }
 ];
 
@@ -21,7 +23,7 @@ export function RencanaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
   const activeTab: RencanaSubTab =
-    rawTab === 'mingguan' || rawTab === 'fokus' ? rawTab : 'rutinitas';
+    rawTab === 'mingguan' || rawTab === 'kalender' || rawTab === 'fokus' ? rawTab : 'rutinitas';
 
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
   const todayKey = toDateKey();
@@ -48,19 +50,23 @@ export function RencanaPage() {
         <div>
           <h1 className="safa-h1">Rencana &amp; Ibadah</h1>
           <p className="mb-0 mt-1 text-[0.84rem] text-[var(--ink-muted)]">
-            {totalCount > 0
-              ? `${doneCount} dari ${totalCount} rutinitas hari ini selesai`
-              : 'Susun rutinitas harian dan prioritas pekan Anda'}
+            {activeTab === 'kalender'
+              ? 'Penanda puasa sunnah, Ramadan, dan tanggal penting Hijriah'
+              : totalCount > 0
+                ? `${doneCount} dari ${totalCount} rutinitas hari ini selesai`
+                : 'Susun rutinitas harian dan prioritas pekan Anda'}
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          onClick={() => openQuickAdd(activeTab === 'rutinitas' ? 'rutinitas' : 'tugas')}
-        >
-          <Plus size={18} weight="bold" aria-hidden="true" />
-          <span>{activeTab === 'rutinitas' ? 'Tambah Rutinitas' : 'Tambah Tugas'}</span>
-        </Button>
+        {activeTab !== 'kalender' && (
+          <Button
+            variant="primary"
+            onClick={() => openQuickAdd(activeTab === 'rutinitas' ? 'rutinitas' : 'tugas')}
+          >
+            <Plus size={18} weight="bold" aria-hidden="true" />
+            <span>{activeTab === 'rutinitas' ? 'Tambah Rutinitas' : 'Tambah Tugas'}</span>
+          </Button>
+        )}
       </div>
 
       <div
@@ -93,6 +99,7 @@ export function RencanaPage() {
       <div role="tabpanel">
         {activeTab === 'rutinitas' && <RutinitasTab />}
         {activeTab === 'mingguan' && <MingguanTab />}
+        {activeTab === 'kalender' && <KalenderTab />}
         {activeTab === 'fokus' && <FokusTab />}
       </div>
     </div>

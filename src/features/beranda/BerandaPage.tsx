@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, ArrowRight, Timer, Eye, EyeSlash, Heart, Sun, Moon, Clock } from '@phosphor-icons/react';
+import { Plus, ArrowRight, Timer, Eye, EyeSlash, Heart, Sun, Moon, Clock, MoonStars } from '@phosphor-icons/react';
 import { HaidCrescentLeafIcon, MihrabArchIcon } from '@/components/icons/SafaIcons';
 import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
 import { EditorialIllustration } from '@/components/ui/EditorialIllustration';
@@ -20,6 +20,7 @@ import { formatRupiahDiscreet } from '@/utils/currency';
 import { getTimeOfDayMood, type PrayerBannerMode } from '@/utils/timeOfDay';
 import { getActiveHaidCycle, getHaidFiqhInsight, MANDI_WAJIB_STEPS, toggleHaidMode } from '@/features/rencana/haidService';
 import { getSunnahFastReminder } from '@/utils/sunnahFast';
+import { getRamadanCountdown } from '@/utils/hijriCalendar';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import {
   calculateCategoryBudgets,
@@ -121,6 +122,7 @@ export function BerandaPage() {
     () => calculateDailyPrayers(activePrefs.lat, activePrefs.lng, now),
     [activePrefs.lat, activePrefs.lng, now]
   );
+  const ramadanCountdown = useMemo(() => getRamadanCountdown(todayKey), [todayKey]);
 
   const isLoading =
     routines === undefined ||
@@ -276,11 +278,36 @@ export function BerandaPage() {
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2.5">
         <div>
           <h1 className="safa-h1">Assalamu&apos;alaikum, {activePrefs.displayName}</h1>
-          <p className="mb-0 mt-0.5 text-[0.82rem] text-[var(--ink-muted)]">
-            {formatDateIndo(now)}
-            {hijriStr ? ` \u00B7 ${hijriStr}` : ''}
-            {` \u00B7 ${todMood.greetingLabel}`}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.82rem] text-[var(--ink-muted)]">
+            <span>{formatDateIndo(now)}</span>
+            {hijriStr && (
+              <>
+                <span aria-hidden="true">&middot;</span>
+                <button
+                  type="button"
+                  onClick={() => navigate('/rencana?tab=kalender')}
+                  aria-label={`${hijriStr}. Buka Kalender Hijriah`}
+                  className="border-0 bg-transparent p-0 text-[0.82rem] font-medium text-[var(--ink-muted)] underline decoration-[var(--border-control)] decoration-dotted underline-offset-4 transition-colors hover:text-[var(--sage)] hover:decoration-[var(--sage)]"
+                >
+                  {hijriStr}
+                </button>
+              </>
+            )}
+            <span aria-hidden="true">&middot;</span>
+            <span>{todMood.greetingLabel}</span>
+            {ramadanCountdown && (
+              <button
+                type="button"
+                onClick={() => navigate('/rencana?tab=kalender')}
+                aria-label={`${ramadanCountdown.label}. Ketuk untuk membuka Kalender Hijriah`}
+                title={ramadanCountdown.label}
+                className="inline-flex min-h-[26px] items-center gap-1 rounded-[var(--r-tag)] border border-[var(--warning)]/35 bg-[var(--warning-soft)] px-2 py-0.5 text-[0.72rem] font-semibold leading-none text-[var(--warning)] transition-colors hover:border-[var(--warning)]/65"
+              >
+                <MoonStars size={12} weight="fill" aria-hidden="true" />
+                <span className="tabular">{ramadanCountdown.shortLabel}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -514,9 +541,14 @@ export function BerandaPage() {
                     {sunnahFast.note}
                   </span>
                 </div>
-                <Button variant="ghost" onClick={() => navigate('/ibadah?tab=doa')}>
-                  Buka Doa &amp; Dzikir
-                </Button>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button variant="ghost" onClick={() => navigate('/rencana?tab=kalender')}>
+                    Kalender
+                  </Button>
+                  <Button variant="ghost" onClick={() => navigate('/ibadah?tab=doa')}>
+                    Buka Doa &amp; Dzikir
+                  </Button>
+                </div>
               </div>
             )}
 

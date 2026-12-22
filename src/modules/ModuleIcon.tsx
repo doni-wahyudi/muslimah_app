@@ -18,6 +18,7 @@ import {
   Target,
   Notebook,
   HandsPraying,
+  MoonStars,
   SunHorizon
 } from '@phosphor-icons/react';
 import {
@@ -83,6 +84,8 @@ export function SubMenuIcon({
       return <TasbihIcon size={size} className={className} />;
     case 'mingguan':
       return <CalendarBlank size={size} weight={weight} className={className} aria-hidden="true" />;
+    case 'kalender':
+      return <MoonStars size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'fokus':
       return <Timer size={size} weight={weight} className={className} aria-hidden="true" />;
     case 'dzikir':

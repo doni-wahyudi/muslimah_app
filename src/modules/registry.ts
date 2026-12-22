@@ -19,6 +19,7 @@ export type ModuleIconKey =
 export type SubMenuIconKey =
   | 'rutinitas'
   | 'mingguan'
+  | 'kalender'
   | 'fokus'
   | 'dzikir'
   | 'doa'
@@ -85,9 +86,9 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
     id: 'rencana',
     name: 'Rencana & Ibadah',
     shortLabel: 'Rencana',
-    tagline: 'Rutinitas waktu sholat, Mode Haid, pekanan & fokus',
+    tagline: 'Rutinitas waktu sholat, kalender hijriah, pekanan & fokus',
     description:
-      'Susun rutinitas harian mengikuti 5 waktu sholat dengan pendamping fiqih Mode Haid, mode Hari Berat, agenda pekanan, dan sesi Timer Fokus.',
+      'Susun rutinitas harian mengikuti 5 waktu sholat dengan pendamping fiqih Mode Haid, kalender Hijriah puasa sunnah & Ramadan, mode Hari Berat, agenda pekanan, dan sesi Timer Fokus.',
     category: 'inti',
     route: '/rencana',
     iconKey: 'rencana',
@@ -117,6 +118,14 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
         showInMobileBar: true
       },
       {
+        id: 'kalender',
+        label: 'Kalender Hijriah',
+        shortLabel: 'Kalender',
+        route: '/rencana?tab=kalender',
+        iconKey: 'kalender',
+        showInMobileBar: true
+      },
+      {
         id: 'fokus',
         label: 'Timer Fokus',
         shortLabel: 'Fokus',
@@ -127,8 +136,8 @@ export const SAFA_MODULES: SafaModuleDefinition[] = [
     ],
     highlights: [
       'Rutinitas per blok waktu sholat dan pengingat puasa sunnah peka Mode Haid',
-      'Pendamping fiqih batas haid 15 hari, panduan mandi wajib, dan Mode Hari Berat',
-      'Agenda pekanan prioritas dan Timer Fokus melingkar'
+      'Kalender Hijriah dengan penanda puasa sunnah, Ramadan, dan hitung mundur Ramadan',
+      'Pendamping fiqih batas haid 15 hari, panduan mandi wajib, dan Mode Hari Berat'
     ]
   },
   {
