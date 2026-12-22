@@ -31,18 +31,23 @@ function detectStandalone(): boolean {
   return Boolean(mq || iosStandalone);
 }
 
-function detectIosSafari(): boolean {
-  if (typeof navigator === 'undefined') return false;
+function detectPlatformInfo() {
+  if (typeof navigator === 'undefined') {
+    return { isIos: false, isIosSafari: false, isAndroid: false, isInAppBrowser: false };
+  }
   const ua = navigator.userAgent || '';
   const isIos = /iPad|iPhone|iPod/i.test(ua);
-  const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
-  return isIos && isSafari;
+  const isIosSafari = isIos && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+  const isInAppBrowser =
+    /FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|MicroMessenger|wv\)/i.test(ua);
+  return { isIos, isIosSafari, isAndroid, isInAppBrowser };
 }
 
 export function usePwaInstall() {
   const [canPromptNative, setCanPromptNative] = useState(() => Boolean(deferredPromptEvent));
   const [isInstalled, setIsInstalled] = useState(() => detectStandalone());
-  const [isIosSafari] = useState(() => detectIosSafari());
+  const [platform] = useState(() => detectPlatformInfo());
   const [installing, setInstalling] = useState(false);
   const [dismissed, setDismissed] = useState(() => {
     try {
@@ -99,7 +104,10 @@ export function usePwaInstall() {
   return {
     canPromptNative,
     isInstalled,
-    isIosSafari,
+    isIos: platform.isIos,
+    isIosSafari: platform.isIosSafari,
+    isAndroid: platform.isAndroid,
+    isInAppBrowser: platform.isInAppBrowser,
     installing,
     dismissed,
     promptInstall,

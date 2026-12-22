@@ -13,30 +13,43 @@ const CHECK_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
  */
 export function initPwaUpdateListener(): () => void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    usePwaUpdateStore.getState().setSwStatus('unsupported');
     return () => {};
   }
 
   if (!initialized) {
     initialized = true;
+    usePwaUpdateStore.getState().setSwStatus('registering');
     updateSwFn = registerSW({
       immediate: true,
       onNeedRefresh() {
+        usePwaUpdateStore.getState().setSwStatus('active');
         usePwaUpdateStore.getState().setNeedRefresh(true);
       },
       onOfflineReady() {
+        usePwaUpdateStore.getState().setSwStatus('active');
         usePwaUpdateStore.getState().setOfflineReady(true);
       },
       onRegisteredSW(_swUrl, registration) {
         if (registration) {
           swRegistration = registration;
+          usePwaUpdateStore.getState().setSwStatus('active');
           // If an updated worker is already waiting from a previous visit
           if (registration.waiting) {
             usePwaUpdateStore.getState().setNeedRefresh(true);
           }
+        } else {
+          usePwaUpdateStore
+            .getState()
+            .setSwStatus('error', 'Service Worker belum terdaftar di peramban ini.');
         }
       },
-      onRegisterError() {
-        // Ignore SW registration failures in unsupported/private environments
+      onRegisterError(err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Gagal mendaftarkan Service Worker di perangkat ini.';
+        usePwaUpdateStore.getState().setSwStatus('error', msg);
       }
     });
   }
@@ -102,6 +115,7 @@ export async function checkForPwaUpdate(): Promise<{
       return { supported: false, updateAvailable: false };
     }
     swRegistration = reg;
+    store.setSwStatus('active');
     await reg.update();
 
     if (reg.waiting || store.needRefresh) {
@@ -132,6 +146,26 @@ export async function checkForPwaUpdate(): Promise<{
     return { supported: true, updateAvailable: false };
   } finally {
     store.setChecking(false);
+  }
+}
+
+/**
+ * Clears stale Service Worker registrations and Workbox caches without touching IndexedDB user data.
+ */
+export async function repairPwaServiceWorker(): Promise<void> {
+  try {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    if (typeof window !== 'undefined' && 'caches' in window) {
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map((k) => window.caches.delete(k)));
+    }
+  } finally {
+    if (typeof window !== 'undefined') {
+      window.location.reload();
+    }
   }
 }
 

@@ -13,7 +13,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icons/safa-icon.svg', 'icons/apple-touch-icon.png', 'safa-logo.svg'],
+      // globPatterns below already covers icons/* and safa-logo.svg; leaving includeAssets empty avoids duplicate precache entries.
+      includeAssets: [],
       manifest: {
         id: BASE_PATH,
         name: 'Safa: Ruang Harian Muslimah',
@@ -52,22 +53,23 @@ export default defineConfig({
         ],
         shortcuts: [
           {
-            name: 'Dzikir & Al-Qur\'an',
+            name: "Dzikir & Al-Qur'an",
             short_name: 'Dzikir',
             url: `${BASE_PATH}ibadah`,
-            icons: [{ src: `${BASE_PATH}icons/icon-192.png`, sizes: '192x192' }]
+            icons: [{ src: `${BASE_PATH}icons/icon-192.png`, sizes: '192x192', type: 'image/png' }]
           },
           {
             name: 'Catat Keuangan',
             short_name: 'Keuangan',
             url: `${BASE_PATH}keuangan`,
-            icons: [{ src: `${BASE_PATH}icons/icon-192.png`, sizes: '192x192' }]
+            icons: [{ src: `${BASE_PATH}icons/icon-192.png`, sizes: '192x192', type: 'image/png' }]
           }
         ]
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         navigateFallback: `${BASE_PATH}index.html`,
+        navigateFallbackDenylist: [/\/sw\.js$/, /\/workbox-.*\.js$/, /\/manifest\.webmanifest$/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

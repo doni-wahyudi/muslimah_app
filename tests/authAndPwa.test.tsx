@@ -73,6 +73,8 @@ describe('PWA Splash, Auth Pages & Install UX', () => {
     expect(screen.getByText(/Aplikasi Web \(PWA\)/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Masuk$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Periksa Pembaruan/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Segarkan Cache PWA/i })).toBeInTheDocument();
+    expect(screen.getByText(/Status offline:/i)).toBeInTheDocument();
   });
 
   it('shows floating PWA update notification banner with refresh button and allows dismissing for later', async () => {

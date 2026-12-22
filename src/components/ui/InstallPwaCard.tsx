@@ -5,6 +5,7 @@ import {
   DeviceMobile,
   DownloadSimple,
   ShareNetwork,
+  WarningCircle,
   X
 } from '@phosphor-icons/react';
 import { PaperCard } from './Card';
@@ -13,7 +14,11 @@ import { StatusTag } from './StatusTag';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { useUiStore } from '@/stores/useUiStore';
 import { usePwaUpdateStore } from '@/stores/usePwaUpdateStore';
-import { applyPwaUpdate, checkForPwaUpdate } from '@/services/pwaUpdateService';
+import {
+  applyPwaUpdate,
+  checkForPwaUpdate,
+  repairPwaServiceWorker
+} from '@/services/pwaUpdateService';
 
 interface InstallPwaCardProps {
   /** Compact dismissible banner for Beranda vs full permanent card for Pengaturan */
@@ -24,7 +29,9 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
   const {
     canPromptNative,
     isInstalled,
+    isIos,
     isIosSafari,
+    isInAppBrowser,
     installing,
     dismissed,
     promptInstall,
@@ -34,7 +41,10 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
   const needRefresh = usePwaUpdateStore((s) => s.needRefresh);
   const updating = usePwaUpdateStore((s) => s.updating);
   const checking = usePwaUpdateStore((s) => s.checking);
+  const swStatus = usePwaUpdateStore((s) => s.swStatus);
+  const swError = usePwaUpdateStore((s) => s.swError);
   const [showManualSteps, setShowManualSteps] = useState(false);
+  const [repairing, setRepairing] = useState(false);
 
   const handleCheckUpdate = async () => {
     const res = await checkForPwaUpdate();
@@ -49,13 +59,19 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
     }
   };
 
+  const handleRepairSw = async () => {
+    setRepairing(true);
+    pushToast('Menyegarkan cache aplikasi tanpa menghapus data pribadi...');
+    await repairPwaServiceWorker();
+  };
+
   // In compact Beranda mode, hide if already installed or dismissed
   if (compact && (isInstalled || dismissed)) {
     return null;
   }
 
-  // In compact mode, show when native install prompt is available or on iOS Safari
-  if (compact && !canPromptNative && !isIosSafari) {
+  // In compact mode, show for native prompt, iOS browsers, or in-app browsers
+  if (compact && !canPromptNative && !isIos && !isInAppBrowser) {
     return null;
   }
 
@@ -83,12 +99,14 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
           </span>
           <div className="min-w-0">
             <p className="m-0 text-sm font-semibold text-[var(--ink-primary)]">
-              Pasang Safa di Layar Utama
+              {isInAppBrowser ? 'Buka di Chrome / Safari untuk Memasang' : 'Pasang Safa di Layar Utama'}
             </p>
             <p className="m-0 text-xs text-[var(--ink-muted)]">
-              {isIosSafari && !canPromptNative
-                ? 'Ketuk tombol Bagikan lalu pilih Tambah ke Layar Utama.'
-                : 'Akses lebih cepat seperti aplikasi asli dan tetap lancar saat offline.'}
+              {isInAppBrowser
+                ? 'Peramban di dalam aplikasi (WhatsApp/Instagram) belum mendukung instalasi PWA. Ketuk menu lalu pilih Buka di Browser.'
+                : isIos && !canPromptNative
+                  ? 'Ketuk tombol Bagikan lalu pilih Tambah ke Layar Utama.'
+                  : 'Akses lebih cepat seperti aplikasi asli dan tetap lancar saat offline.'}
             </p>
           </div>
         </div>
@@ -128,10 +146,38 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
             </span>
           </div>
         </div>
-        <StatusTag tone={isInstalled ? 'safe' : 'soon'}>
-          {isInstalled ? 'Sudah Terpasang' : 'Siap Dipasang'}
+        <StatusTag tone={isInstalled ? 'safe' : swStatus === 'error' ? 'warn' : 'soon'}>
+          {isInstalled
+            ? 'Sudah Terpasang'
+            : swStatus === 'error'
+              ? 'Perlu Segarkan'
+              : 'Siap Dipasang'}
         </StatusTag>
       </div>
+
+      {isInAppBrowser && !isInstalled && (
+        <div
+          role="status"
+          className="mb-3 flex items-start gap-2 rounded-[var(--r-input)] border border-[var(--warning)] bg-[var(--warning-soft)] p-3 text-xs leading-relaxed text-[var(--ink-primary)]"
+        >
+          <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-[var(--warning)]" aria-hidden="true" />
+          <p className="m-0">
+            Anda sedang membuka Safa lewat peramban dalam aplikasi (seperti WhatsApp, Instagram,
+            atau Telegram). Ketuk ikon titik tiga di pojok kanan atas lalu pilih{' '}
+            <strong>Buka di Chrome</strong> atau <strong>Buka di Safari</strong> agar tombol instal
+            aplikasi muncul.
+          </p>
+        </div>
+      )}
+
+      {swStatus === 'error' && swError && (
+        <div
+          role="alert"
+          className="mb-3 rounded-[var(--r-input)] border border-[var(--danger)] bg-[var(--danger-soft)] p-3 text-xs text-[var(--danger)]"
+        >
+          Status offline/PWA belum aktif: {swError}
+        </div>
+      )}
 
       {isInstalled ? (
         <div className="flex items-start gap-2.5 rounded-[var(--r-input)] border border-[var(--sage)]/30 bg-[var(--sage-soft)] p-3 text-sm text-[var(--ink-primary)]">
@@ -164,24 +210,28 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
             )}
           </div>
 
-          {(showManualSteps || isIosSafari) && !canPromptNative && (
+          {(showManualSteps || isIos) && !canPromptNative && (
             <div className="mt-3 rounded-[var(--r-input)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 text-xs leading-relaxed text-[var(--ink-primary)]">
               <p className="mb-1.5 mt-0 font-semibold">
-                {isIosSafari
-                  ? 'Panduan Pemasangan di iPhone / iPad (Safari):'
-                  : 'Panduan Pemasangan Manual:'}
+                {isIos
+                  ? isIosSafari
+                    ? 'Panduan Pemasangan di iPhone / iPad (Safari):'
+                    : 'Panduan Pemasangan di iPhone / iPad:'
+                  : 'Panduan Pemasangan Manual (Android / Desktop):'}
               </p>
-              {isIosSafari ? (
+              {isIos ? (
                 <ol className="m-0 space-y-1 pl-4">
-                  <li>Ketuk tombol Bagikan (kotak dengan panah ke atas) di bagian bawah Safari.</li>
-                  <li>Gulir ke bawah lalu pilih &quot;Tambah ke Layar Utama&quot; (Add to Home Screen).</li>
+                  <li>Pastikan halaman terbuka di Safari atau Chrome iOS (bukan tautan di dalam aplikasi).</li>
+                  <li>Ketuk tombol Bagikan (ikon kotak dengan panah ke atas).</li>
+                  <li>Pilih &quot;Tambah ke Layar Utama&quot; (Add to Home Screen).</li>
                   <li>Ketuk &quot;Tambah&quot; di pojok kanan atas. Ikon Safa akan muncul di layar utama.</li>
                 </ol>
               ) : (
                 <ol className="m-0 space-y-1 pl-4">
-                  <li>Buka menu peramban (ikon titik tiga di pojok kanan atas Chrome/Edge).</li>
+                  <li>Pastikan Safa dibuka langsung di Chrome, Edge, atau Samsung Internet.</li>
+                  <li>Ketuk menu peramban (ikon titik tiga di pojok kanan atas).</li>
                   <li>Pilih &quot;Instal aplikasi&quot; atau &quot;Tambahkan ke layar utama&quot;.</li>
-                  <li>Konfirmasi pemasangan, lalu buka Safa langsung dari ikon layar utama.</li>
+                  <li>Konfirmasi pemasangan. Jika menu belum muncul, coba tekan &quot;Segarkan Cache PWA&quot; di bawah lalu buka kembali.</li>
                 </ol>
               )}
             </div>
@@ -189,8 +239,33 @@ export function InstallPwaCard({ compact = false }: InstallPwaCardProps) {
         </>
       )}
 
-      {/* App Update Check & Refresh Action */}
-      <div className="mt-3.5 border-t border-[var(--border-hairline)] pt-3">
+      {/* App Update Check, Status & Safe Cache Repair */}
+      <div className="mt-3.5 space-y-2.5 border-t border-[var(--border-hairline)] pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+          <span>
+            Status offline:{' '}
+            <strong className="text-[var(--ink-primary)]">
+              {swStatus === 'active'
+                ? 'Aktif & Siap Offline'
+                : swStatus === 'registering'
+                  ? 'Menyiapkan...'
+                  : swStatus === 'error'
+                    ? 'Perlu Disegarkan'
+                    : swStatus === 'unsupported'
+                      ? 'Tidak didukung peramban ini'
+                      : 'Menunggu'}
+            </strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleRepairSw()}
+            disabled={repairing}
+            className="min-h-[44px] rounded-[var(--r-tag)] border-0 bg-transparent px-2 text-xs font-semibold text-[var(--accent)] underline underline-offset-2 hover:bg-[var(--accent-soft)] disabled:opacity-60"
+          >
+            {repairing ? 'Menyegarkan...' : 'Segarkan Cache PWA'}
+          </button>
+        </div>
+
         {needRefresh ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-input)] border border-[var(--sage)]/40 bg-[var(--sage-soft)] p-3">
             <div className="min-w-0 flex-1">

@@ -54,7 +54,7 @@ export function SideNav() {
 
   const linkClass = (active: boolean) =>
     [
-      'relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[var(--r-input)] border px-1.5 py-2 text-[0.72rem] font-semibold no-underline transition-colors lg:min-h-[44px] lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[0.88rem]',
+      'relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[var(--r-input)] border px-1 py-2 text-[0.66rem] leading-tight font-semibold no-underline transition-colors lg:min-h-[44px] lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[0.88rem]',
       active
         ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
         : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]'
